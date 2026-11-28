@@ -1,4 +1,4 @@
-name: Update ranks
+name: Update Site
 
 on:
   schedule:
