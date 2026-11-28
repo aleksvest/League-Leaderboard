@@ -137,6 +137,34 @@ h1 {
 .gap { margin-left: auto; font: 500 .8125rem var(--font-data); font-variant-numeric: tabular-nums; color: var(--gold); }
 .meta { margin: -6px 0 0; font-size: .8125rem; color: var(--muted); }
 .meta b { font: 500 .8125rem var(--font-data); font-variant-numeric: tabular-nums; color: var(--ink); }
+.chg { padding: 1px 7px; border-radius: 4px; background: var(--even-bg); color: var(--muted); font: 500 .875rem var(--font-data); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chg.up { background: var(--win-bg); color: var(--win); }
+.chg.down { background: var(--loss-bg); color: var(--loss); }
+
+/* Challenge / Season switch */
+.modes { display: inline-flex; gap: 4px; margin-top: 22px; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
+.modes button {
+  appearance: none; border: 0; border-radius: 4px; background: none; cursor: pointer;
+  min-width: 9.5rem; padding: 8px 14px; text-align: left; color: var(--muted);
+  font: 500 .8125rem/1.2 var(--font-data); letter-spacing: .08em; text-transform: uppercase;
+}
+.modes button small { display: block; margin-top: 3px; font: 400 .75rem/1.3 var(--font-body); letter-spacing: 0; text-transform: none; }
+.modes button:hover { color: var(--ink); }
+.modes button[aria-pressed="true"] { background: var(--even-bg); color: var(--ink); box-shadow: inset 0 -2px 0 var(--gold); }
+
+/* Climb since the start */
+.race-wrap { margin-top: 28px; padding: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; display: flex; flex-direction: column; gap: 12px; }
+.race-wrap .sec { flex-wrap: wrap; row-gap: 2px; }
+.race { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.rrow { display: grid; grid-template-columns: 2ch minmax(0, 1fr) auto 7.5ch; align-items: baseline; column-gap: 12px; }
+.rpos { font: 400 1.125rem/1 var(--font-display); color: var(--muted); text-align: center; }
+.rrow:first-child .rpos { color: var(--gold); }
+.rname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 1.125rem/1.3 var(--font-display); }
+.rlp { font: 500 .9375rem var(--font-data); font-variant-numeric: tabular-nums; text-align: right; color: var(--muted); white-space: nowrap; }
+.rlp.up { color: var(--win); }
+.rlp.down { color: var(--loss); }
+.rwl { font: 400 .8125rem var(--font-data); font-variant-numeric: tabular-nums; color: var(--muted); text-align: right; white-space: nowrap; }
+@media (min-width: 900px) { .race-wrap { padding: 20px 24px; } }
 
 /* The ascent track */
 .ascent {
@@ -279,11 +307,17 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
     <h1>Road to Masters</h1>
     <div class="meander" aria-hidden="true"></div>
     <p class="lead" id="lead">Loading ranks&hellip;</p>
+    <div class="modes" role="group" aria-label="Which games to count">
+      <button type="button" data-mode="challenge" aria-pressed="true">Challenge<small id="since-challenge">since the start</small></button>
+      <button type="button" data-mode="season" aria-pressed="false">Season<small id="since-season">every game</small></button>
+    </div>
   </header>
+
+  <section class="race-wrap" id="race" aria-label="Climb since the start" hidden></section>
 
   <div class="legend" aria-hidden="true">
     <span><i class="lg-now"></i>Current rank</span>
-    <span><i class="lg-peak"></i>Peak this season</span>
+    <span><i class="lg-peak"></i><span id="peak-label">Peak since the start</span></span>
     <span><img class="lg-summit" src="img/master.png" alt="">Master</span>
   </div>
 
@@ -341,6 +375,8 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
   function dateTimeLabel(ms) {
     return new Date(ms).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   }
+  function timeLabel(ms) { return new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); }
+  function lpText(n) { return (n === 0 ? '±0' : sgn(n) + fmt(Math.abs(n))) + ' LP'; }
 
   /* ---------- track ---------- */
 
@@ -377,12 +413,12 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
     var span = MASTER - ctx.floor;
     function pos(x) { return Math.max(0, Math.min(100, (x - ctx.floor) / span * 100)); }
     var label = a.gameName + ': ' + rankText(r) + ', ' + r.lp + ' LP.' +
-      (a.peak ? ' Season peak ' + rankText(a.peak) + ', ' + a.peak.lp + ' LP.' : '') +
+      (a.peak ? ' ' + ctx.t.peak + ' ' + rankText(a.peak) + ', ' + a.peak.lp + ' LP.' : '') +
       (v < MASTER ? ' ' + fmt(MASTER - v) + ' LP below Master.' : ' Master reached.');
     return '<div class="ascent" role="img" aria-label="' + esc(label) + '" style="--p:' + pos(v).toFixed(2) + ';--pk:' + pos(pv).toFixed(2) +
       ';--n:' + ctx.n + ';--seg:' + (100 / ctx.n) + '%;--grad:' + ctx.grad + '">' +
       '<div class="rail"><div class="base"></div><div class="fill"><i></i></div>' +
-      (a.peak ? '<span class="peak" title="Season peak: ' + esc(rankText(a.peak)) + ' ' + a.peak.lp + ' LP"></span>' : '') +
+      (a.peak ? '<span class="peak" title="' + esc(ctx.t.peak) + ': ' + esc(rankText(a.peak)) + ' ' + a.peak.lp + ' LP"></span>' : '') +
       '<span class="now"></span></div>' +
       '<img class="summit" src="img/master.png" alt="" width="40" height="30">' +
       '<div class="ticks">' + ticks(ctx.floor) + '</div><span class="summit-label">Master</span></div>';
@@ -425,8 +461,12 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
         d = new Date(d.getFullYear(), d.getMonth() + 1, 1);
       }
     } else {
+      var last = null;
       for (i = 0; i <= 4; i++) {
-        out.push({ t: t0 + span * i / 4, label: dateLabel(t0 + span * i / 4), anchor: i === 0 ? 'start' : (i === 4 ? 'end' : 'middle') });
+        var label = dateLabel(t0 + span * i / 4);
+        if (label === last) continue; // a span of a day or two would otherwise repeat the same date
+        last = label;
+        out.push({ t: t0 + span * i / 4, label: label, anchor: i === 0 ? 'start' : (i === 4 ? 'end' : 'middle') });
       }
     }
     return out;
@@ -496,10 +536,13 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
     };
   }
 
-  function recordChart(a, id, now) {
+  function recordChart(a, id, now, start) {
     var nw = a.netWins || [];
-    if (!nw.length) return { html: '<p class="none">No ranked games found this season yet.</p>', pts: [] };
-    var pts = [{ t: nw[0][0] * 1000 - 3600000, v: 0, n: 0 }].concat(nw.map(function (p, i) {
+    if (!nw.length) return { html: '<p class="none">No ranked games to plot yet.</p>', pts: [] };
+    // The line begins at zero at the challenge start, or an hour before the first game if that is earlier.
+    var zero = nw[0][0] * 1000 - 3600000;
+    if (start != null) zero = Math.min(zero, start);
+    var pts = [{ t: zero, v: 0, n: 0 }].concat(nw.map(function (p, i) {
       return { t: p[0] * 1000, v: p[1], n: i + 1 };
     }));
     var t0 = pts[0].t, t1 = Math.max(now, pts[pts.length - 1].t);
@@ -521,7 +564,7 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
     var cur = pts.slice(1).map(function (p) {
       return { x: X(p.t), y: Y(p.v), label: dateLabel(p.t) + ' · game ' + p.n + ' · ' + sgn(p.v) + Math.abs(p.v) + ' net wins' };
     });
-    var label = 'Wins minus losses over the season for ' + a.gameName;
+    var label = 'Wins minus losses over time for ' + a.gameName;
     return {
       html: shell(id, label, g + xAxis(X, t0, t1) + '<path class="area" d="' + area + '"></path><path class="line" d="' + d + '"></path>'),
       pts: cur
@@ -556,9 +599,9 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
 
   /* ---------- card pieces ---------- */
 
-  function graph(a, idx, now, charts) {
+  function graph(a, idx, ctx, charts) {
     var lpId = 'chart-lp-' + idx, recId = 'chart-rec-' + idx;
-    var lp = lpChart(a, lpId, now), rec = recordChart(a, recId, now);
+    var lp = lpChart(a, lpId, ctx.now), rec = recordChart(a, recId, ctx.now, ctx.mode === 'challenge' ? ctx.start : null);
     if (lp.pts.length) charts.push({ id: lpId, pts: lp.pts });
     if (rec.pts.length) charts.push({ id: recId, pts: rec.pts });
     var showLp = (a.history || []).length >= 3;
@@ -567,18 +610,18 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
     return '<div class="graph">' +
       '<div class="gtabs" role="tablist">' +
         '<button type="button" role="tab" data-tab="lp" aria-selected="' + showLp + '">LP ladder</button>' +
-        '<button type="button" role="tab" data-tab="rec" aria-selected="' + !showLp + '">Season record</button></div>' +
+        '<button type="button" role="tab" data-tab="rec" aria-selected="' + !showLp + '">' + ctx.t.record + '</button></div>' +
       '<div data-pane="lp"' + (showLp ? '' : ' hidden') + '>' + lp.html +
-        '<p class="gnote">LP is recorded every 30 minutes' + (since ? ', starting ' + since : '') + '. Riot does not provide LP history, so earlier games cannot be plotted. Triangles mark promotions and demotions.</p></div>' +
+        '<p class="gnote">LP is recorded every 30 minutes' + (since ? ', starting ' + since : '') + '. Riot does not provide LP history, so games before the first reading cannot be plotted one by one. Triangles mark promotions and demotions.</p></div>' +
       '<div data-pane="rec"' + (showLp ? ' hidden' : '') + '>' + rec.html +
-        '<p class="gnote">Wins minus losses across every ranked Solo/Duo game this season.' +
-        (pending ? ' Still loading ' + fmt(a.backfill.pending) + ' older games, so the start of the season is incomplete.' : '') + '</p></div>' +
+        '<p class="gnote">' + ctx.t.recordNote +
+        (pending ? ' Still loading ' + fmt(a.backfill.pending) + ' older games, so the start of the ' + ctx.t.span + ' is incomplete.' : '') + '</p></div>' +
       '</div>';
   }
 
-  function formBlock(a) {
-    var r = a.recent20, s = a.season;
-    if (!r) return '<p class="none">No ranked games found this season yet.</p>';
+  function formBlock(a, ctx) {
+    var r = a.recent20, s = a.overall;
+    if (!r) return '<p class="none">' + ctx.t.none + '</p>';
     var showDelta = s && s.games > r.games;
     function stat(label, value, d, unit, title) {
       var delta = showDelta && d !== null ? '<span class="delta ' + cls(d) + '">' + (d === 0 ? '0' : sgn(d) + Math.abs(d)) + unit + '</span>' : '';
@@ -594,7 +637,7 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
         stat('KDA', r.kda.toFixed(2), showDelta ? Math.round((r.kda - s.kda) * 100) / 100 : 0, '', 'Kills plus assists, divided by deaths') +
         stat('Kill part.', Math.round(r.kp) + '%', showDelta ? Math.round(r.kp - s.kp) : 0, ' pts', 'Kill participation') +
         stat('Length', mmss(r.len), null, '') +
-      '</dl>' + (showDelta ? '<p class="gnote" style="margin-top:-6px">Changes compare with the season average.</p>' : '');
+      '</dl>' + (showDelta ? '<p class="gnote" style="margin-top:-6px">Changes compare with ' + ctx.t.avg + '.</p>' : '');
   }
 
   function gamesBlock(a, ctx) {
@@ -610,18 +653,19 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
         '<span><i>KP</i>' + g.kp + '%</span><span><i>VIS</i>' + g.vis + '</span></div></div></li>';
     }).join('');
     return '<div class="divided"><div class="sec"><h3>Last 3 ranked games</h3></div></div>' +
-      (rows ? '<ul class="games">' + rows + '</ul>' : '<p class="none">No ranked games found this season yet.</p>');
+      (rows ? '<ul class="games">' + rows + '</ul>' : '<p class="none">' + ctx.t.none + '</p>');
   }
 
-  function weekBlock(a, ctx) {
-    var w = a.week || [], wins = 0, losses = 0;
+  /* Champions with a win-loss record: the past 7 days in the season view, everything since the start in the challenge view. */
+  function chipsBlock(a, ctx) {
+    var w = a.chips || [], wins = 0, losses = 0;
     w.forEach(function (c) { wins += c.w; losses += c.l; });
     var chips = w.map(function (c) {
       var k = c.w > c.l ? 'win' : (c.w < c.l ? 'loss' : '');
       return '<li class="chip ' + k + '" title="' + esc(c.name) + '">' + champ(ctx, c, true, 28) + c.w + '–' + c.l + '</li>';
     }).join('');
-    return '<div class="divided"><div class="sec"><h3>Past 7 days</h3>' + (w.length ? '<span>' + wins + 'W ' + losses + 'L</span>' : '') + '</div></div>' +
-      (chips ? '<ul class="chips">' + chips + '</ul>' : '<p class="none">No ranked games in the past 7 days.</p>');
+    return '<div class="divided"><div class="sec"><h3>' + ctx.t.chips + '</h3>' + (w.length ? '<span>' + wins + 'W ' + losses + 'L</span>' : '') + '</div></div>' +
+      (chips ? '<ul class="chips">' + chips + '</ul>' : '<p class="none">' + ctx.t.chipsNone + '</p>');
   }
 
   function playedBlock(a, ctx) {
@@ -630,20 +674,32 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
       return '<li class="pick">' + champ(ctx, c, false) + '<div class="pn">' + esc(c.name) + '<small>' + games + ' games &middot; ' + Math.round(100 * c.w / games) + '% win rate</small></div>' +
         '<span class="rec">' + c.w + 'W ' + c.l + 'L</span></li>';
     }).join('');
-    return '<div class="divided"><div class="sec"><h3>Season most played</h3></div></div>' +
-      (rows ? '<ul class="picks">' + rows + '</ul>' : '<p class="none">No ranked games found this season yet.</p>');
+    return '<div class="divided"><div class="sec"><h3>' + ctx.t.played + '</h3></div></div>' +
+      (rows ? '<ul class="picks">' + rows + '</ul>' : '<p class="none">' + ctx.t.none + '</p>');
   }
 
   function card(a, i, ctx, charts) {
     var r = a.rank;
-    var hasGames = !!(a.season || (a.last3 || []).length);
+    var c = a.overall;
+    var hasGames = !!(c || (a.last3 || []).length);
     var loading = !!(a.backfill && a.backfill.pending > 0);
     var v = r ? absLp(r.tier, r.division, r.lp) : 0;
     var tierCss = r ? tierKey(r.tier) : 'silver';
     var crest = r ? '<img class="crest" src="img/' + tierKey(r.tier) + '.png" alt="" width="64" height="56">' : '<span class="crest"></span>';
     var gap = r ? (v < MASTER ? fmt(MASTER - v) + ' LP to Master' : 'Master reached') : '';
-    var wl = r ? '<p class="meta"><b>' + r.wins + 'W ' + r.losses + 'L</b> &middot; ' + Math.round(100 * r.wins / Math.max(1, r.wins + r.losses)) + '% win rate' +
-      (r.hotStreak ? ' &middot; on a win streak' : '') + '</p>' : '<p class="meta">No ranked Solo/Duo rank yet this season.</p>';
+    var chg = '';
+    if (r && a.lpChange != null) {
+      var st = a.start;
+      var from = st ? 'Since ' + rankText(st) + ' ' + st.lp + ' LP, ' + dateTimeLabel(st.t * 1000) + (st.exact ? '' : ' (first LP reading)') : '';
+      chg = '<span class="chg ' + cls(a.lpChange) + '"' + (from ? ' title="' + esc(from) + '"' : '') + '>' + lpText(a.lpChange) +
+        (st && !st.exact ? '*' : '') + '</span>';
+    }
+    var streak = r && r.hotStreak ? ' &middot; on a win streak' : '';
+    var wl = !r ? '<p class="meta">No ranked Solo/Duo rank yet this season.</p>' :
+      ctx.mode === 'challenge' ?
+        '<p class="meta"><b>' + (c ? c.wins + 'W ' + (c.games - c.wins) + 'L' : '0W 0L') + '</b> since the start' +
+          (c ? ' &middot; ' + Math.round(c.wr) + '% win rate' : '') + streak + '</p>' :
+        '<p class="meta"><b>' + r.wins + 'W ' + r.losses + 'L</b> &middot; ' + Math.round(100 * r.wins / Math.max(1, r.wins + r.losses)) + '% win rate' + streak + '</p>';
     var roles = (a.roles || []).join(' / ');
     var opgg = 'https://op.gg/lol/summoners/euw/' + encodeURIComponent(a.gameName) + '-' + encodeURIComponent(a.tagLine);
     return '<li class="card' + (i === 0 && r ? ' first' : '') + '" style="--tier:var(--t-' + tierCss + ')">' +
@@ -653,62 +709,137 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
           '<p class="epithet">' + esc(a.epithet) + (roles ? ' &middot; ' + esc(roles) : '') + '</p></div></div>' +
         (a.error ? '<p class="err">Could not refresh this account: ' + esc(a.error) + '</p>' : '') +
         '<div class="rankline"><span class="tier">' + esc(rankText(r)) + '</span>' + (r ? '<span class="lp">' + r.lp + ' LP</span>' : '') +
-          (gap ? '<span class="gap">' + gap + '</span>' : '') + '</div>' +
-        wl + track(a, ctx) + (hasGames || (a.history || []).length > 1 ? graph(a, i, ctx.now, charts) : '') +
-        (hasGames ? weekBlock(a, ctx) : '') +
+          chg + (gap ? '<span class="gap">' + gap + '</span>' : '') + '</div>' +
+        wl + track(a, ctx) + (hasGames || (a.history || []).length > 1 ? graph(a, i, ctx, charts) : '') +
+        (hasGames ? chipsBlock(a, ctx) : '') +
       '</div>' +
-      '<div class="form">' + (hasGames ? formBlock(a) + gamesBlock(a, ctx) + playedBlock(a, ctx) :
-        '<p class="none">' + (loading ? 'Loading this season’s ranked games…' : 'No ranked Solo/Duo games found this season yet.') + '</p>') +
+      '<div class="form">' + (hasGames ? formBlock(a, ctx) + gamesBlock(a, ctx) + playedBlock(a, ctx) :
+        '<p class="none">' + (loading ? 'Loading ranked games…' : ctx.t.noneCard) + '</p>') +
         '<p class="foot"><a href="' + opgg + '" target="_blank" rel="noopener">Open profile on op.gg &#8599;</a></p></div>' +
       '</li>';
   }
 
+  /* ---------- climb since the start ---------- */
+
+  function netWins(a) { var c = a.overall; return c ? 2 * c.wins - c.games : 0; }
+
+  /* Everyone ordered by LP gained since the start, then by wins minus losses. */
+  function raceBlock(accounts, ctx) {
+    var rows = accounts.slice().sort(function (x, y) {
+      var dx = x.lpChange == null ? -Infinity : x.lpChange, dy = y.lpChange == null ? -Infinity : y.lpChange;
+      if (dx !== dy) return dy - dx;
+      return netWins(y) - netWins(x);
+    });
+    var later = null;
+    var items = rows.map(function (a, i) {
+      var c = a.overall, lp = '–';
+      if (a.lpChange != null) {
+        lp = lpText(a.lpChange);
+        if (a.start && !a.start.exact) {
+          lp += '*';
+          later = later === null ? a.start.t : Math.min(later, a.start.t);
+        }
+      }
+      return '<li class="rrow"><span class="rpos">' + (i + 1) + '</span><span class="rname">' + esc(a.gameName) + '</span>' +
+        '<span class="rlp ' + (a.lpChange != null ? cls(a.lpChange) : '') + '">' + lp + '</span>' +
+        '<span class="rwl">' + (c ? c.wins + 'W ' + (c.games - c.wins) + 'L' : '0W 0L') + '</span></li>';
+    }).join('');
+    return '<div class="sec"><h3>Climb since ' + (ctx.start ? esc(dateTimeLabel(ctx.start)) : 'the start') + '</h3><small>LP gained, wins and losses</small></div>' +
+      '<ol class="race">' + items + '</ol>' +
+      (later !== null ? '<p class="gnote">* LP counted from the first LP reading, ' + esc(dateTimeLabel(later * 1000)) +
+        ', because the rank at the start has not been entered yet. Wins and losses count from the start.</p>' : '');
+  }
+
   /* ---------- page ---------- */
 
-  function render(data, now) {
-    var accounts = data.accounts.slice();
+  /* Words that change with the Challenge / Season switch. */
+  var TEXT = {
+    challenge: {
+      peak: 'Peak since the start', legend: 'Peak since the start', record: 'Challenge record', span: 'challenge',
+      recordNote: 'Wins minus losses across every ranked Solo/Duo game since the challenge started.',
+      chips: 'Since the challenge started', chipsNone: 'No ranked games since the challenge started.',
+      played: 'Most played', avg: 'the average since the start',
+      none: 'No ranked games since the challenge started.', noneCard: 'No ranked Solo/Duo games since the challenge started.'
+    },
+    season: {
+      peak: 'Season peak', legend: 'Peak this season', record: 'Season record', span: 'season',
+      recordNote: 'Wins minus losses across every ranked Solo/Duo game this season.',
+      chips: 'Past 7 days', chipsNone: 'No ranked games in the past 7 days.',
+      played: 'Season most played', avg: 'the season average',
+      none: 'No ranked games found this season yet.', noneCard: 'No ranked Solo/Duo games found this season yet.'
+    }
+  };
+
+  /* One account as seen in one view: the shared fields plus that view's stats. */
+  function viewOf(a, mode) { return Object.assign({}, a, (a.views && a.views[mode]) || {}); }
+
+  function render(data, now, mode) {
+    mode = mode === 'season' ? 'season' : 'challenge';
+    var accounts = data.accounts.map(function (a) { return viewOf(a, mode); });
     accounts.sort(function (x, y) {
       var vx = x.rank ? absLp(x.rank.tier, x.rank.division, x.rank.lp) : -1;
       var vy = y.rank ? absLp(y.rank.tier, y.rank.division, y.rank.lp) : -1;
       return vy - vx;
     });
     var floor = trackFloor(accounts);
-    var ctx = { ver: data.ddragonVersion, now: now, floor: floor, n: (MASTER - floor) / 400, grad: gradient(floor) };
+    var start = data.challengeStart ? Date.parse(data.challengeStart) : NaN;
+    var season = data.seasonStart ? Date.parse(data.seasonStart) : NaN;
+    var ctx = { ver: data.ddragonVersion, now: now, floor: floor, n: (MASTER - floor) / 400, grad: gradient(floor),
+      mode: mode, t: TEXT[mode], start: isNaN(start) ? null : start, season: isNaN(season) ? null : season };
     var charts = [];
     var html = accounts.map(function (a, i) { return card(a, i, ctx, charts); }).join('');
 
     var games = 0, pending = 0;
     accounts.forEach(function (a) {
-      if (a.rank) games += a.rank.wins + a.rank.losses;
+      if (mode === 'season') { if (a.rank) games += a.rank.wins + a.rank.losses; }
+      else if (a.overall) games += a.overall.games;
       if (a.backfill) pending += a.backfill.pending;
     });
+    var since = mode === 'season' ? 'this season' : (ctx.start ? 'since ' + dateLabel(ctx.start) : 'since the start');
     var top = accounts[0], lead;
     if (top && top.rank) {
       var tv = absLp(top.rank.tier, top.rank.division, top.rank.lp);
       lead = esc(top.gameName) + ' leads at ' + esc(rankText(top.rank)) +
         (tv < MASTER ? ', ' + fmt(MASTER - tv) + ' LP from Master. ' : ' with ' + fmt(top.rank.lp) + ' LP. ') +
-        numberWord(accounts.length) + ' accounts, ' + fmt(games) + ' ranked games this season.';
+        numberWord(accounts.length) + ' accounts, ' + fmt(games) + ' ranked games ' + since + '.';
     } else {
       lead = 'Ranked Solo/Duo progress for ' + numberWord(accounts.length).toLowerCase() + ' accounts.';
     }
     var updated = data.generatedAt ? new Date(data.generatedAt) : null;
     var small = (updated ? 'Updated ' + updated.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '. ' : '') +
-      (pending > 0 ? 'Loading season history: ' + fmt(pending) + ' older games to go.' : '');
-    return { cards: html, lead: lead + (small ? '<small>' + small + '</small>' : ''), charts: charts };
+      (pending > 0 ? 'Loading game history: ' + fmt(pending) + ' older games to go.' : '');
+    return {
+      cards: html, lead: lead + (small ? '<small>' + small + '</small>' : ''), charts: charts,
+      race: mode === 'challenge' && accounts.length ? raceBlock(accounts, ctx) : '',
+      note: noteHtml(ctx), legend: ctx.t.legend,
+      since: {
+        challenge: ctx.start ? 'since ' + dateTimeLabel(ctx.start) : 'since the start',
+        season: ctx.season ? 'since ' + dateLabel(ctx.season) : 'every game'
+      }
+    };
   }
 
   function numberWord(n) { return ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'][n] || String(n); }
 
-  var NOTE =
-    '<p>Ranked Solo/Duo only, EUW. Data comes from the Riot Games API and refreshes every 30 minutes. LP to Master counts 100 LP per division. ' +
-    'Riot does not provide LP history, so the LP ladder graph starts when tracking began, while the season record covers every ranked game. Champion icons are served by Riot’s Data Dragon.</p>' +
+  var LEGAL =
     '<p>Road to Masters isn’t endorsed by Riot Games and doesn’t reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. ' +
     'Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p>';
+
+  function noteHtml(ctx) {
+    var views = (ctx.start ? ' Challenge counts every game from ' + esc(dateLabel(ctx.start)) + ' at ' + esc(timeLabel(ctx.start)) +
+      ', when the game that kicked it off began.' : '') +
+      (ctx.season ? ' Season covers every game since ' + esc(dateLabel(ctx.season)) + '.' : '');
+    return '<p>Ranked Solo/Duo only, EUW.' + views + ' Data comes from the Riot Games API and refreshes every 30 minutes. LP to Master counts 100 LP per division. ' +
+      'Riot does not provide LP history, so the LP ladder starts when tracking began, and a challenge LP change counts from the player’s rank at the start when it has been entered, otherwise from the first LP reading. ' +
+      'Champion icons are served by Riot’s Data Dragon.</p>' + LEGAL;
+  }
 
   function boot() {
     var board = document.getElementById('board');
     var lead = document.getElementById('lead');
-    document.getElementById('note').innerHTML = NOTE;
+    var race = document.getElementById('race');
+    var note = document.getElementById('note');
+    note.innerHTML = LEGAL;
 
     board.addEventListener('error', function (e) {
       if (e.target && e.target.classList && e.target.classList.contains('champ')) e.target.classList.add('broken');
@@ -721,12 +852,38 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
       g.querySelectorAll('[data-pane]').forEach(function (p) { p.hidden = p.getAttribute('data-pane') !== b.getAttribute('data-tab'); });
     });
 
+    /* Challenge is the default view; #season in the address opens the season view, so a link can point at either. */
     var current = null, timer = null;
+    var switches = document.querySelectorAll('[data-mode]');
+    function modeFromHash() { return location.hash === '#season' ? 'season' : 'challenge'; }
+    var mode = modeFromHash();
+    function markSwitches() {
+      switches.forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-mode') === mode ? 'true' : 'false'); });
+    }
+    function setMode(next) {
+      if (next === mode) return;
+      mode = next;
+      if (history.replaceState) history.replaceState(null, '', mode === 'season' ? '#season' : location.pathname + location.search);
+      markSwitches();
+      if (current) paint();
+    }
+    switches.forEach(function (b) {
+      b.addEventListener('click', function () { setMode(b.getAttribute('data-mode')); });
+    });
+    window.addEventListener('hashchange', function () { setMode(modeFromHash()); });
+    markSwitches();
+
     function paint() {
       setChartSize(board.clientWidth);
-      var out = render(current, Date.now());
+      var out = render(current, Date.now(), mode);
       board.innerHTML = out.cards;
       lead.innerHTML = out.lead;
+      race.innerHTML = out.race;
+      race.hidden = !out.race;
+      note.innerHTML = out.note;
+      document.getElementById('peak-label').textContent = out.legend;
+      document.getElementById('since-challenge').textContent = out.since.challenge;
+      document.getElementById('since-season').textContent = out.since.season;
       out.charts.forEach(function (c) { wire(c.id, c.pts); });
     }
     window.addEventListener('resize', function () {
@@ -745,7 +902,7 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
       });
   }
 
-  if (typeof module !== 'undefined' && module.exports) module.exports = { render: render, absLp: absLp, lpChart: lpChart, recordChart: recordChart, boot: boot };
+  if (typeof module !== 'undefined' && module.exports) module.exports = { render: render, viewOf: viewOf, absLp: absLp, lpChart: lpChart, recordChart: recordChart, boot: boot };
   else boot();
 })();
 </script>

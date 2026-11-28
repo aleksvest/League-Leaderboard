@@ -2,6 +2,7 @@
   "region": "euw1",
   "routing": "europe",
   "seasonStart": "2026-01-08",
+  "challengeStart": "2026-11-27T00:09:38+01:00",
   "accounts": [
     {
       "gameName": "Zeuss",

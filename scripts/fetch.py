@@ -7,7 +7,8 @@ Reads accounts.json, calls the Riot API (Account-V1, League-V4, Match-V5) and wr
   state/*.json      memory between runs (matches already fetched, LP snapshots)
 
 Only ranked Solo/Duo is used: League-V4 entries for RANKED_SOLO_5x5 and Match-V5
-games from queue 420.
+games from queue 420. The page has two views: the whole season (games since seasonStart) and
+the challenge (games since challengeStart in accounts.json, with LP changes measured from then).
 
 The API key is read from the RIOT_API_KEY environment variable. It is never written to disk.
 """
@@ -56,6 +57,14 @@ def abs_lp(tier, division, lp):
     if tier not in TIER_BASE:
         return MASTER_FLOOR + lp
     return TIER_BASE[tier] + DIVISION.get(division, 0) + lp
+
+
+def parse_start(text):
+    """seasonStart or challengeStart from accounts.json as a Unix time. A time without a UTC offset is UTC."""
+    moment = datetime.fromisoformat(text)
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    return int(moment.timestamp())
 
 
 class AuthError(RuntimeError):
@@ -250,7 +259,7 @@ def record_snapshot(history, riot_id, solo, now):
 # Talking to Riot
 # ---------------------------------------------------------------------------
 
-def refresh_account(client, account, history, matches_state, season_start_ts, now):
+def refresh_account(client, account, history, matches_state, list_from, now):
     """Look up rank and the list of ranked game IDs. Returns (puuid, solo entry).
 
     The PUUID is looked up on every run and never stored: Riot encrypts PUUIDs per API key, so a
@@ -281,7 +290,7 @@ def refresh_account(client, account, history, matches_state, season_start_ts, no
         page = client.get(
             client.routing,
             f"/lol/match/v5/matches/by-puuid/{puuid}/ids",
-            {"queue": SOLO_QUEUE_ID, "startTime": season_start_ts, "start": start, "count": 100},
+            {"queue": SOLO_QUEUE_ID, "startTime": list_from, "start": start, "count": 100},
         ) or []
         new_ids = [m for m in page if m not in known]
         fresh.extend(new_ids)
@@ -336,15 +345,16 @@ def fetch_match_details(client, matches_state, puuids, budget):
 # Building the file the page reads
 # ---------------------------------------------------------------------------
 
-def build_account_output(account, riot_id, solo, error, history, matches_state, names, now):
+def build_account_output(account, riot_id, solo, error, history, matches_state, names, season_ts, challenge_ts, now):
+    """Everything the page shows for one account, in two views: the whole season, and the challenge."""
     state = matches_state.get(riot_id) or {"ids": [], "missing": [], "matches": {}}
     points = (history.get(riot_id) or {}).get("points", [])
 
     def champion(champ_id):
         return {"champ": champ_id, "name": names.get(champ_id) or words(champ_id)}
 
-    games = [dict(g, id=i) for i, g in state["matches"].items() if not g["rm"]]
-    games.sort(key=lambda g: (g["t"], g["id"]), reverse=True)  # newest first
+    played = [dict(g, id=i) for i, g in state["matches"].items() if not g["rm"]]  # remakes never count
+    played.sort(key=lambda g: (g["t"], g["id"]), reverse=True)  # newest first
 
     rank = None
     if solo:
@@ -360,25 +370,9 @@ def build_account_output(account, riot_id, solo, error, history, matches_state, 
             "wins": last["w"], "losses": last["l"], "hotStreak": False,
         }
     current = {"tier": rank["tier"], "division": rank["division"], "lp": rank["lp"]} if rank else None
-    seed = account.get("seedPeak")
-    seed = {"tier": seed["tier"], "division": seed["rank"], "lp": seed["lp"]} if seed else None
-    peak = best_rank(
-        [seed, current] + [{"tier": p["tier"], "division": p["rank"], "lp": p["lp"]} for p in points]
-    )
 
-    role_counts = collections.Counter(g["role"] for g in games if g["role"] in ROLE_NAMES)
-    roles = []
-    if role_counts:
-        total = sum(role_counts.values())
-        for role, count in role_counts.most_common(2):
-            if not roles or count / total >= 0.2:
-                roles.append(ROLE_NAMES[role])
-
-    last20 = list(reversed(games[:20]))  # oldest to newest for the form strip
-    last3 = []
-    for g in games[:3]:
-        last3.append(dict(champion(g["champ"]), t=g["t"], dur=g["dur"], win=g["win"], role=ROLE_NAMES.get(g["role"], ""),
-                          k=g["k"], de=g["de"], a=g["a"], cs=g["cs"], dmg=g["dmg"], kp=g["kp"], vis=g["vis"]))
+    def ladder_since(moment):
+        return [{"t": p["t"], "tier": p["tier"], "division": p["rank"], "lp": p["lp"]} for p in points if p["t"] >= moment]
 
     def grouped(selection):
         tally = collections.OrderedDict()
@@ -389,13 +383,63 @@ def build_account_output(account, riot_id, solo, error, history, matches_state, 
         rows.sort(key=lambda r: (r["w"] + r["l"], r["w"]), reverse=True)
         return rows
 
-    week = grouped([g for g in games if g["t"] >= now - 7 * 86400])
-    most_played = grouped(games)[:3]
+    def view(games, ladder, chips, extra_peaks=()):
+        role_counts = collections.Counter(g["role"] for g in games if g["role"] in ROLE_NAMES)
+        roles = []
+        if role_counts:
+            total = sum(role_counts.values())
+            for role, count in role_counts.most_common(2):
+                if not roles or count / total >= 0.2:
+                    roles.append(ROLE_NAMES[role])
 
-    running, net_wins = 0, []
-    for g in reversed(games):  # oldest first
-        running += 1 if g["win"] else -1
-        net_wins.append([g["t"], running])
+        last20 = list(reversed(games[:20]))  # oldest to newest for the form strip
+        last3 = []
+        for g in games[:3]:
+            last3.append(dict(champion(g["champ"]), t=g["t"], dur=g["dur"], win=g["win"], role=ROLE_NAMES.get(g["role"], ""),
+                              k=g["k"], de=g["de"], a=g["a"], cs=g["cs"], dmg=g["dmg"], kp=g["kp"], vis=g["vis"]))
+
+        running, net_wins = 0, []
+        for g in reversed(games):  # oldest first
+            running += 1 if g["win"] else -1
+            net_wins.append([g["t"], running])
+
+        peaks = [current, *extra_peaks] + [{"tier": p["tier"], "division": p["division"], "lp": p["lp"]} for p in ladder]
+        return {
+            "peak": best_rank(peaks),
+            "roles": roles,
+            "recent20": summarize(games[:20]),
+            "overall": summarize(games),
+            "last20": [dict(champion(g["champ"]), win=g["win"], k=g["k"], de=g["de"], a=g["a"]) for g in last20],
+            "last3": last3,
+            "chips": grouped(chips),
+            "mostPlayed": grouped(games)[:3],
+            "netWins": net_wins,
+            "history": ladder,
+        }
+
+    # Season: every game since the season start. The season peak can be seeded by hand in accounts.json.
+    season_games = [g for g in played if g["t"] >= season_ts]
+    seed = account.get("seedPeak")
+    seed = {"tier": seed["tier"], "division": seed["rank"], "lp": seed["lp"]} if seed else None
+    season = view(season_games, ladder_since(season_ts), [g for g in season_games if g["t"] >= now - 7 * 86400], [seed])
+
+    # Challenge: only games from the moment the challenge started. LP counts from the rank entered for that
+    # moment (startRank), or else from the first LP reading after it: Riot has no LP history, so nothing earlier is known.
+    challenge_games = [g for g in played if g["t"] >= challenge_ts]
+    ladder = ladder_since(challenge_ts)
+    start_rank = account.get("startRank")
+    if start_rank:
+        start = {"t": challenge_ts, "tier": start_rank["tier"], "division": start_rank.get("rank", "I"),
+                 "lp": start_rank["lp"], "exact": True}
+        ladder.insert(0, {k: start[k] for k in ("t", "tier", "division", "lp")})
+    elif ladder:
+        start = dict(ladder[0], exact=False)
+    else:
+        start = None
+    challenge = view(challenge_games, ladder, challenge_games)
+    challenge["start"] = start
+    challenge["lpChange"] = (abs_lp(current["tier"], current["division"], current["lp"])
+                             - abs_lp(start["tier"], start["division"], start["lp"])) if current and start else None
 
     pending = len([i for i in state["ids"] if i not in state["matches"] and i not in set(state["missing"])])
 
@@ -406,17 +450,8 @@ def build_account_output(account, riot_id, solo, error, history, matches_state, 
         "epithet": account.get("epithet", ""),
         "error": error,
         "rank": rank,
-        "peak": peak,
-        "roles": roles,
-        "recent20": summarize(games[:20]),
-        "season": summarize(games),
-        "last20": [dict(champion(g["champ"]), win=g["win"], k=g["k"], de=g["de"], a=g["a"]) for g in last20],
-        "last3": last3,
-        "week": week,
-        "mostPlayed": most_played,
-        "netWins": net_wins,
-        "history": [{"t": p["t"], "tier": p["tier"], "division": p["rank"], "lp": p["lp"]} for p in points],
         "backfill": {"pending": pending, "total": len(state["ids"])},
+        "views": {"season": season, "challenge": challenge},
     }
 
 
@@ -439,15 +474,16 @@ def run(client, config, root, now, static_fetch=fetch_static):
             dd = {"version": version, "names": names}
     meta["ddragon"] = dd
 
-    season_start = datetime.fromisoformat(config["seasonStart"]).replace(tzinfo=timezone.utc)
-    season_start_ts = int(season_start.timestamp())
+    season_ts = parse_start(config["seasonStart"])
+    challenge_ts = parse_start(config.get("challengeStart") or config["seasonStart"])
+    list_from = min(season_ts, challenge_ts)
 
     puuids, solos, errors = {}, {}, {}
     for account in config["accounts"]:
         riot_id = f'{account["gameName"]}#{account["tagLine"]}'
         try:
             puuids[riot_id], solos[riot_id] = refresh_account(
-                client, account, history, matches_state, season_start_ts, now)
+                client, account, history, matches_state, list_from, now)
             log(f"{riot_id}: ranked list refreshed")
         except AuthError:
             raise
@@ -463,7 +499,7 @@ def run(client, config, root, now, static_fetch=fetch_static):
         riot_id = f'{account["gameName"]}#{account["tagLine"]}'
         accounts_out.append(
             build_account_output(account, riot_id, solos.get(riot_id), errors.get(riot_id), history,
-                                 matches_state, dd.get("names", {}), now)
+                                 matches_state, dd.get("names", {}), season_ts, challenge_ts, now)
         )
 
     save_json(state_dir / "meta.json", meta, pretty=True)
@@ -473,7 +509,8 @@ def run(client, config, root, now, static_fetch=fetch_static):
     output = {
         "generatedAt": datetime.fromtimestamp(now, timezone.utc).isoformat(timespec="seconds"),
         "ddragonVersion": dd.get("version"),
-        "seasonStart": config["seasonStart"],
+        "seasonStart": datetime.fromtimestamp(season_ts, timezone.utc).isoformat(timespec="seconds"),
+        "challengeStart": datetime.fromtimestamp(challenge_ts, timezone.utc).isoformat(timespec="seconds"),
         "accounts": accounts_out,
     }
     save_json(site_dir / "data.json", output)
