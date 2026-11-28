@@ -1,0 +1,753 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Road to Masters</title>
+<meta name="description" content="Ranked Solo/Duo progress for six EUW accounts climbing toward Master.">
+<link rel="icon" href="img/master.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Marcellus&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root {
+  /* Concept: a leaderboard where every account carries its own climb up the ladder to Master.
+     Aegean night and marble, laurel gold as the single accent, a meander band as the one flourish. */
+  --bg: #EDF0F5;
+  --surface: #FBFCFD;
+  --ink: #14213D;
+  --muted: #586987;
+  --line: #D3DAE5;
+  --gold: #9B7418;
+  --aegean: #1F4E8C;
+  --win: #1D7A4B;
+  --win-bg: #E2F2E9;
+  --loss: #B23A3A;
+  --loss-bg: #F8E4E4;
+  --even-bg: #E7EBF2;
+  --t-iron: #6B6560;
+  --t-bronze: #A5663C;
+  --t-silver: #6E7B8C;
+  --t-gold: #A07A1C;
+  --t-platinum: #1F8C86;
+  --t-emerald: #1E8A5A;
+  --t-diamond: #3B6FD4;
+  --t-master: #8B3FB8;
+  --font-display: 'Marcellus', 'Cormorant Garamond', Georgia, serif;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-data: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0A1325; --surface: #111D36; --ink: #E9EDF5; --muted: #94A3BD; --line: #233252;
+    --gold: #D9B45C; --aegean: #7FA9EA;
+    --win: #5CCB92; --win-bg: #0F2F20; --loss: #F28E8E; --loss-bg: #391A20; --even-bg: #18253F;
+    --t-iron: #9C9690; --t-bronze: #C98859; --t-silver: #AEB9C8; --t-gold: #D8B25A; --t-platinum: #4CC2B8;
+    --t-emerald: #3FC989; --t-diamond: #7EA6FF; --t-master: #C78AF0;
+    color-scheme: dark;
+  }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 16px/1.5 var(--font-body);
+  padding-block: 40px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+a { color: var(--aegean); text-decoration: none; }
+a:hover { text-decoration: underline; }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--aegean); outline-offset: 2px; border-radius: 2px; }
+
+.wrap { max-width: 1040px; margin-inline: auto; }
+
+/* Masthead */
+.eyebrow {
+  margin: 0 0 12px;
+  font: 500 .75rem/1.4 var(--font-data);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+h1 {
+  margin: 0;
+  font: 400 clamp(2.6rem, 8vw, 4.9rem)/1 var(--font-display);
+  letter-spacing: .01em;
+  text-wrap: balance;
+}
+.meander {
+  height: 12px;
+  margin-block: 22px 20px;
+  background: var(--gold);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12' viewBox='0 0 24 12'%3E%3Cpath d='M0 11H24M3 11V1H15V8H8V4.5H11' fill='none' stroke='black' stroke-width='1.5'/%3E%3C/svg%3E") repeat-x left center / 24px 12px;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12' viewBox='0 0 24 12'%3E%3Cpath d='M0 11H24M3 11V1H15V8H8V4.5H11' fill='none' stroke='black' stroke-width='1.5'/%3E%3C/svg%3E") repeat-x left center / 24px 12px;
+}
+.lead { margin: 0; max-width: 62ch; font-size: 1.0625rem; }
+.lead small { display: block; margin-top: 6px; font-size: .8125rem; color: var(--muted); }
+
+.legend {
+  display: flex; flex-wrap: wrap; gap: 8px 22px;
+  margin: 32px 0 14px;
+  font: 400 .75rem/1.4 var(--font-data);
+  letter-spacing: .04em;
+  color: var(--muted);
+}
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.lg-now { width: 12px; height: 12px; border-radius: 50%; border: 3px solid var(--ink); background: var(--surface); }
+.lg-peak { width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 7px solid var(--gold); }
+.lg-summit { width: 24px; height: 18px; object-fit: contain; }
+
+/* Board */
+.board { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.state { padding: 32px 18px; text-align: center; color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 4px; }
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+.climb { padding: 20px 18px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.form { padding: 20px 18px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+@media (min-width: 900px) {
+  .card { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+  .form { border-top: 0; border-left: 1px solid var(--line); }
+  .climb, .form { padding: 24px; }
+}
+
+.head { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; column-gap: 14px; }
+.pos { font: 400 2rem/1 var(--font-display); color: var(--muted); min-width: 1ch; text-align: center; }
+.card.first .pos { color: var(--gold); }
+.crest { width: 64px; height: 56px; object-fit: contain; display: block; }
+.id { min-width: 0; }
+.id h2 { margin: 0; font: 400 1.5rem/1.1 var(--font-display); letter-spacing: .01em; overflow-wrap: anywhere; }
+.id .tag { margin-left: 2px; font: 400 .8rem var(--font-data); color: var(--muted); }
+.epithet { margin: 4px 0 0; font-size: .8125rem; color: var(--muted); }
+.err { margin: 0; font-size: .8125rem; color: var(--loss); }
+
+.rankline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.tier { font: 400 1.75rem/1.1 var(--font-display); }
+.lp { font: 500 1rem var(--font-data); font-variant-numeric: tabular-nums; }
+.gap { margin-left: auto; font: 500 .8125rem var(--font-data); font-variant-numeric: tabular-nums; color: var(--gold); }
+.meta { margin: -6px 0 0; font-size: .8125rem; color: var(--muted); }
+.meta b { font: 500 .8125rem var(--font-data); font-variant-numeric: tabular-nums; color: var(--ink); }
+
+/* The ascent track */
+.ascent {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 12px; row-gap: 8px; align-items: center;
+  padding-top: 8px;
+}
+.rail { position: relative; height: 8px; }
+.base, .fill i { background: var(--grad); }
+.base { position: absolute; inset: 0; opacity: .28; border-radius: 2px; }
+.fill {
+  position: absolute; left: 0; top: 0; bottom: 0;
+  width: calc(var(--p) * 1%);
+  overflow: hidden; border-radius: 2px 0 0 2px;
+  animation: reveal 1s cubic-bezier(.22, .8, .25, 1) both;
+}
+.fill i { display: block; height: 100%; width: calc(100% / var(--p) * 100); }
+.rail::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(to right, transparent 0 calc(var(--seg) - 2px), var(--surface) calc(var(--seg) - 2px) var(--seg));
+}
+.now {
+  position: absolute; top: 50%; left: calc(var(--p) * 1%);
+  width: 18px; height: 18px; margin: -9px 0 0 -9px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 4px solid var(--tier);
+  z-index: 2;
+  animation: travel 1s cubic-bezier(.22, .8, .25, 1) both;
+}
+.peak {
+  position: absolute; bottom: calc(100% + 4px); left: calc(var(--pk) * 1%);
+  width: 0; height: 0; margin-left: -5px;
+  border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 7px solid var(--gold);
+  z-index: 1;
+}
+.summit { grid-column: 2; grid-row: 1; width: 40px; height: 30px; object-fit: contain; display: block; }
+.ticks {
+  grid-column: 1; grid-row: 2;
+  display: grid; grid-template-columns: repeat(var(--n), 1fr);
+  font: 500 .625rem/1 var(--font-data); letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
+}
+.summit-label {
+  grid-column: 2; grid-row: 2; justify-self: center;
+  font: 500 .625rem/1 var(--font-data); letter-spacing: .08em; text-transform: uppercase; color: var(--t-master);
+}
+.abbr { display: none; }
+@media (max-width: 640px) { .full { display: none; } .abbr { display: inline; } }
+@keyframes reveal { from { width: 0; } }
+@keyframes travel { from { left: 0; } }
+
+/* Section headings */
+h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.sec { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.sec span { font: 500 .8125rem var(--font-data); font-variant-numeric: tabular-nums; color: var(--ink); }
+.sec small { font-size: .75rem; color: var(--muted); }
+.divided { padding-top: 14px; border-top: 1px solid var(--line); }
+.none { margin: 0; font-size: .8125rem; color: var(--muted); }
+
+/* Recent form */
+.pips { display: flex; gap: 3px; }
+.pip { flex: 1; height: 14px; border-radius: 2px; background: var(--even-bg); }
+.pip.w { background: var(--win); }
+.pip.l { background: var(--loss); }
+.stats { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(68px, 1fr)); gap: 12px 10px; }
+.stats div { min-width: 0; }
+.stats dt { font-size: .75rem; color: var(--muted); }
+.stats dd { margin: 2px 0 0; }
+.val { display: block; font: 500 1.25rem/1.2 var(--font-data); font-variant-numeric: tabular-nums; }
+.delta { display: block; font: 400 .75rem/1.4 var(--font-data); font-variant-numeric: tabular-nums; color: var(--muted); }
+.delta.up { color: var(--win); }
+.delta.down { color: var(--loss); }
+
+/* Champion icons */
+.champ { width: 36px; height: 36px; border-radius: 4px; border: 1px solid var(--line); background: var(--even-bg); object-fit: cover; flex: none; display: block; }
+.champ.broken { visibility: hidden; }
+
+/* Last three games */
+.games { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.game { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); }
+.game:first-child { border-top: 0; padding-top: 0; }
+.gmain { min-width: 0; flex: 1; }
+.gtop { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: .875rem; }
+.res { font: 500 .75rem var(--font-data); text-transform: uppercase; letter-spacing: .08em; }
+.res.win { color: var(--win); }
+.res.loss { color: var(--loss); }
+.ago { margin-left: auto; font-size: .75rem; color: var(--muted); }
+.gline { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 4px; font: 400 .75rem/1.5 var(--font-data); font-variant-numeric: tabular-nums; }
+.gline i { font-style: normal; color: var(--muted); margin-right: 4px; letter-spacing: .04em; }
+.gline em { font-style: normal; color: var(--muted); }
+
+/* Past 7 days and most played */
+.chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 8px; padding: 3px 10px 3px 3px; border-radius: 4px; background: var(--even-bg); font: 500 .8125rem var(--font-data); font-variant-numeric: tabular-nums; }
+.chip .champ { width: 28px; height: 28px; }
+.chip.win { background: var(--win-bg); color: var(--win); }
+.chip.loss { background: var(--loss-bg); color: var(--loss); }
+.picks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.pick { display: flex; align-items: center; gap: 12px; font-size: .875rem; }
+.pn { flex: 1; min-width: 0; }
+.pn small { display: block; font: 400 .75rem var(--font-data); color: var(--muted); }
+.rec { font: 500 .8125rem var(--font-data); font-variant-numeric: tabular-nums; }
+.foot { margin: auto 0 0; padding-top: 4px; font-size: .75rem; color: var(--muted); }
+
+/* Graph */
+.graph { display: flex; flex-direction: column; gap: 10px; }
+.gtabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
+.gtabs button {
+  appearance: none; background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px;
+  padding: 6px 10px; font: 500 .75rem var(--font-data); letter-spacing: .1em; text-transform: uppercase;
+  color: var(--muted); cursor: pointer;
+}
+.gtabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--gold); }
+.chart { width: 100%; height: auto; display: block; touch-action: pan-y; }
+.chart .grid { stroke: var(--line); stroke-width: 1; }
+.chart .grid.major { stroke: var(--muted); stroke-opacity: .45; }
+.chart .zero { stroke: var(--muted); stroke-dasharray: 3 3; }
+.chart text { fill: var(--muted); font: 11px var(--font-data); }
+.chart .line { fill: none; stroke: var(--tier); stroke-width: 2; stroke-linejoin: round; }
+.chart .area { fill: var(--tier); fill-opacity: .12; stroke: none; }
+.chart .dot { fill: var(--surface); stroke: var(--tier); stroke-width: 2; }
+.chart .promo { fill: var(--win); }
+.chart .demo { fill: var(--loss); }
+.chart .cursor { visibility: hidden; pointer-events: none; }
+.chart.on .cursor { visibility: visible; }
+.chart .cursor line { stroke: var(--muted); stroke-dasharray: 2 3; }
+.chart .cursor text { fill: var(--ink); font: 500 12px var(--font-data); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+.gnote { margin: 0; font-size: .75rem; color: var(--muted); }
+
+.note { margin: 32px 0 0; max-width: 78ch; font-size: .75rem; color: var(--muted); }
+.note p { margin: 0 0 10px; }
+
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <p class="eyebrow">EUW &middot; Ranked Solo/Duo &middot; Season 2026</p>
+    <h1>Road to Masters</h1>
+    <div class="meander" aria-hidden="true"></div>
+    <p class="lead" id="lead">Loading ranks&hellip;</p>
+  </header>
+
+  <div class="legend" aria-hidden="true">
+    <span><i class="lg-now"></i>Current rank</span>
+    <span><i class="lg-peak"></i>Season peak</span>
+    <span><img class="lg-summit" src="img/master.png" alt="">Master</span>
+  </div>
+
+  <ol class="board" id="board"><li class="state">Loading&hellip;</li></ol>
+
+  <div class="note" id="note"></div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var TIERS = ['IRON', 'BRONZE', 'SILVER', 'GOLD', 'PLATINUM', 'EMERALD', 'DIAMOND'];
+  var BASE = { IRON: 0, BRONZE: 400, SILVER: 800, GOLD: 1200, PLATINUM: 1600, EMERALD: 2000, DIAMOND: 2400 };
+  var DIV = { IV: 0, III: 100, II: 200, I: 300 };
+  var DIV_NAMES = ['IV', 'III', 'II', 'I'];
+  var NAMES = { IRON: 'Iron', BRONZE: 'Bronze', SILVER: 'Silver', GOLD: 'Gold', PLATINUM: 'Platinum', EMERALD: 'Emerald', DIAMOND: 'Diamond', MASTER: 'Master', GRANDMASTER: 'Grandmaster', CHALLENGER: 'Challenger' };
+  var SHORT3 = { IRON: 'Irn', BRONZE: 'Brz', SILVER: 'Sil', GOLD: 'Gld', PLATINUM: 'Plt', EMERALD: 'Emr', DIAMOND: 'Dia' };
+  var SHORT = { IRON: 'Iron', BRONZE: 'Brnz', SILVER: 'Silv', GOLD: 'Gold', PLATINUM: 'Plat', EMERALD: 'Emer', DIAMOND: 'Dia' };
+  var MASTER = 2800;
+  var MINUS = '−';
+  var DAY = 864e5;
+
+  /* ---------- small helpers ---------- */
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function fmt(n) { return Number(n).toLocaleString('en-GB'); }
+  function num(x) { return Math.round(x * 10) / 10; }
+  function isLadder(tier) { return BASE[tier] !== undefined; }
+  function absLp(tier, division, lp) {
+    if (!isLadder(tier)) return MASTER + lp;
+    return BASE[tier] + (DIV[division] || 0) + lp;
+  }
+  function rankText(r) {
+    if (!r) return 'Unranked';
+    return isLadder(r.tier) ? NAMES[r.tier] + ' ' + r.division : NAMES[r.tier] || r.tier;
+  }
+  function tierKey(tier) { return isLadder(tier) ? tier.toLowerCase() : 'master'; }
+  function mmss(s) { s = Math.round(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+  function sgn(n) { return n > 0 ? '+' : (n < 0 ? MINUS : ''); }
+  function cls(n) { return n > 0 ? 'up' : (n < 0 ? 'down' : ''); }
+  function kfmt(n) { return n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n); }
+  function ago(sec, now) {
+    var d = Math.max(0, Math.round(now / 1000 - sec));
+    if (d < 3600) return Math.max(1, Math.round(d / 60)) + ' min ago';
+    if (d < 86400) return Math.round(d / 3600) + ' h ago';
+    if (d < 86400 * 14) return Math.round(d / 86400) + ' d ago';
+    return new Date(sec * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  }
+  function dateLabel(ms) { return new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); }
+  function dateTimeLabel(ms) {
+    return new Date(ms).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  }
+
+  /* ---------- track ---------- */
+
+  function trackFloor(accounts) {
+    var lo = MASTER;
+    accounts.forEach(function (a) {
+      [a.rank, a.peak].forEach(function (r) {
+        if (r && isLadder(r.tier)) lo = Math.min(lo, BASE[r.tier]);
+      });
+    });
+    return lo === MASTER ? 800 : lo;
+  }
+  function gradient(floor) {
+    var n = (MASTER - floor) / 400, stops = [];
+    for (var i = 0; i < n; i++) {
+      var t = TIERS[floor / 400 + i].toLowerCase();
+      stops.push('var(--t-' + t + ') ' + (i * 100 / n) + '% ' + ((i + 1) * 100 / n) + '%');
+    }
+    return 'linear-gradient(to right,' + stops.join(',') + ')';
+  }
+  function ticks(floor) {
+    var n = (MASTER - floor) / 400, out = '';
+    for (var i = 0; i < n; i++) {
+      var t = TIERS[floor / 400 + i];
+      out += '<span><span class="full">' + NAMES[t] + '</span><span class="abbr">' + SHORT3[t] + '</span></span>';
+    }
+    return out;
+  }
+  function track(a, ctx) {
+    var r = a.rank;
+    if (!r) return '';
+    var v = absLp(r.tier, r.division, r.lp);
+    var pv = a.peak ? absLp(a.peak.tier, a.peak.division, a.peak.lp) : v;
+    var span = MASTER - ctx.floor;
+    function pos(x) { return Math.max(0, Math.min(100, (x - ctx.floor) / span * 100)); }
+    var label = a.gameName + ': ' + rankText(r) + ', ' + r.lp + ' LP.' +
+      (a.peak ? ' Season peak ' + rankText(a.peak) + ', ' + a.peak.lp + ' LP.' : '') +
+      (v < MASTER ? ' ' + fmt(MASTER - v) + ' LP below Master.' : ' Master reached.');
+    return '<div class="ascent" role="img" aria-label="' + esc(label) + '" style="--p:' + pos(v).toFixed(2) + ';--pk:' + pos(pv).toFixed(2) +
+      ';--n:' + ctx.n + ';--seg:' + (100 / ctx.n) + '%;--grad:' + ctx.grad + '">' +
+      '<div class="rail"><div class="base"></div><div class="fill"><i></i></div>' +
+      (a.peak ? '<span class="peak" title="Season peak: ' + esc(rankText(a.peak)) + ' ' + a.peak.lp + ' LP"></span>' : '') +
+      '<span class="now"></span></div>' +
+      '<img class="summit" src="img/master.png" alt="" width="40" height="30">' +
+      '<div class="ticks">' + ticks(ctx.floor) + '</div><span class="summit-label">Master</span></div>';
+  }
+
+  /* ---------- champion icons ---------- */
+
+  function champ(ctx, c, withAlt, size) {
+    if (!ctx.ver || !c.champ) return '<span class="champ" aria-hidden="true"></span>';
+    return '<img class="champ" src="https://ddragon.leagueoflegends.com/cdn/' + encodeURIComponent(ctx.ver) + '/img/champion/' +
+      encodeURIComponent(c.champ) + '.png" alt="' + (withAlt ? esc(c.name) : '') + '" title="' + esc(c.name) + '" width="' + (size || 36) +
+      '" height="' + (size || 36) + '" loading="lazy">';
+  }
+
+  /* ---------- charts ---------- */
+
+  var CW = 640, CH = 220, ML = 64, MR = 12, MT = 14, MB = 26;
+
+  /* The charts are drawn at the width they are shown at, so text stays readable on a phone. */
+  function chartWidthFor(boardWidth) {
+    var inner = boardWidth >= 900 ? boardWidth * 1.15 / 2.15 - 49 : boardWidth - 37;
+    return Math.max(300, Math.min(640, Math.round(inner)));
+  }
+  function setChartSize(boardWidth) {
+    CW = chartWidthFor(boardWidth);
+    CH = Math.max(180, Math.round(CW * 0.42));
+  }
+
+  function xScale(t0, t1) { var k = (CW - ML - MR) / ((t1 - t0) || 1); return function (t) { return ML + (t - t0) * k; }; }
+  function yScale(v0, v1) { var k = (CH - MT - MB) / ((v1 - v0) || 1); return function (v) { return CH - MB - (v - v0) * k; }; }
+  function n1(x) { return (Math.round(x * 10) / 10).toString(); }
+
+  function timeTicks(t0, t1) {
+    var span = t1 - t0, out = [], i;
+    if (span > 75 * DAY) {
+      var d = new Date(t0);
+      d = new Date(d.getFullYear(), d.getMonth() + 1, 1);
+      while (d.getTime() < t1) {
+        out.push({ t: d.getTime(), label: d.toLocaleDateString('en-GB', { month: 'short' }), anchor: 'middle' });
+        d = new Date(d.getFullYear(), d.getMonth() + 1, 1);
+      }
+    } else {
+      for (i = 0; i <= 4; i++) {
+        out.push({ t: t0 + span * i / 4, label: dateLabel(t0 + span * i / 4), anchor: i === 0 ? 'start' : (i === 4 ? 'end' : 'middle') });
+      }
+    }
+    return out;
+  }
+  function xAxis(X, t0, t1) {
+    return timeTicks(t0, t1).map(function (k) {
+      return '<text x="' + n1(X(k.t)) + '" y="' + (CH - 8) + '" text-anchor="' + k.anchor + '">' + esc(k.label) + '</text>';
+    }).join('');
+  }
+  function ladderLabel(v) {
+    if (v === MASTER) return 'Master';
+    if (v > MASTER) return '+' + (v - MASTER);
+    return SHORT[TIERS[Math.floor(v / 400)]] + ' ' + DIV_NAMES[Math.floor((v % 400) / 100)];
+  }
+  function niceStep(raw) {
+    var c = [1, 2, 5, 10, 20, 50, 100, 200, 500];
+    for (var i = 0; i < c.length; i++) if (c[i] >= raw) return c[i];
+    return 1000;
+  }
+  function shell(id, label, inner) {
+    return '<svg id="' + id + '" class="chart" viewBox="0 0 ' + CW + ' ' + CH + '" role="img" aria-label="' + esc(label) + '">' + inner +
+      '<g class="cursor"><line y1="' + MT + '" y2="' + (CH - MB) + '"></line><circle class="dot" r="4"></circle><text></text></g></svg>';
+  }
+
+  /* Which division a point sits in, as one number: Iron IV is 0, Master and above is 28. */
+  function divisionIndex(p) {
+    return isLadder(p.tier) ? (BASE[p.tier] + (DIV[p.division] || 0)) / 100 : MASTER / 100;
+  }
+
+  function lpChart(a, id, now) {
+    var hist = a.history || [];
+    if (!hist.length) return { html: '<p class="none">No ranked LP has been recorded for this account yet.</p>', pts: [] };
+    var pts = hist.map(function (p) {
+      return { t: p.t * 1000, v: absLp(p.tier, p.division, p.lp), p: p };
+    });
+    var t0 = pts[0].t, t1 = Math.max(now, pts[pts.length - 1].t);
+    if (t1 - t0 < DAY) t1 = t0 + DAY;
+    var vs = pts.map(function (p) { return p.v; });
+    var lo = Math.min.apply(null, vs) - 40, hi = Math.max.apply(null, vs) + 40;
+    if (hi - lo < 200) { var mid = (hi + lo) / 2; lo = mid - 100; hi = mid + 100; }
+    lo = Math.max(0, Math.floor(lo / 100) * 100);
+    hi = Math.ceil(hi / 100) * 100;
+    var X = xScale(t0, t1), Y = yScale(lo, hi), span = hi - lo;
+    var step = span <= 500 ? 100 : (span <= 1000 ? 200 : 400);
+    var g = '', v, i;
+    for (v = Math.ceil(lo / step) * step; v <= hi; v += step) {
+      g += '<line class="grid' + (v % 400 === 0 ? ' major' : '') + '" x1="' + ML + '" x2="' + (CW - MR) + '" y1="' + n1(Y(v)) + '" y2="' + n1(Y(v)) + '"></line>' +
+        '<text x="' + (ML - 6) + '" y="' + n1(Y(v) + 3) + '" text-anchor="end">' + ladderLabel(v) + '</text>';
+    }
+    var d = 'M' + n1(X(pts[0].t)) + ' ' + n1(Y(pts[0].v));
+    for (i = 1; i < pts.length; i++) d += 'H' + n1(X(pts[i].t)) + 'V' + n1(Y(pts[i].v));
+    d += 'H' + n1(X(t1));
+    var marks = '', cur = [];
+    pts.forEach(function (p, idx) {
+      var x = X(p.t), y = Y(p.v), prev = idx ? pts[idx - 1] : null;
+      var divNow = divisionIndex(p.p);
+      var divPrev = prev ? divisionIndex(prev.p) : divNow;
+      if (divNow > divPrev) marks += '<path class="promo" d="M' + n1(x) + ' ' + n1(y - 8) + 'l6 10h-12z"></path>';
+      else if (divNow < divPrev) marks += '<path class="demo" d="M' + n1(x) + ' ' + n1(y + 8) + 'l6 -10h-12z"></path>';
+      else if (pts.length <= 60) marks += '<circle class="dot" cx="' + n1(x) + '" cy="' + n1(y) + '" r="3"></circle>';
+      cur.push({ x: x, y: y, label: dateTimeLabel(p.t) + ' · ' + rankText({ tier: p.p.tier, division: p.p.division }) + ' ' + p.p.lp + ' LP' });
+    });
+    var label = 'LP over time for ' + a.gameName + ', from ' + dateLabel(t0) + ' to ' + dateLabel(t1);
+    return {
+      html: shell(id, label, g + xAxis(X, t0, t1) + '<path class="line" d="' + d + '"></path>' + marks),
+      pts: cur, since: t0
+    };
+  }
+
+  function recordChart(a, id, now) {
+    var nw = a.netWins || [];
+    if (!nw.length) return { html: '<p class="none">No ranked games found this season yet.</p>', pts: [] };
+    var pts = [{ t: nw[0][0] * 1000 - 3600000, v: 0, n: 0 }].concat(nw.map(function (p, i) {
+      return { t: p[0] * 1000, v: p[1], n: i + 1 };
+    }));
+    var t0 = pts[0].t, t1 = Math.max(now, pts[pts.length - 1].t);
+    var vs = pts.map(function (p) { return p.v; });
+    var lo = Math.min(0, Math.min.apply(null, vs)), hi = Math.max(0, Math.max.apply(null, vs));
+    var pad = Math.max(2, Math.round((hi - lo) * 0.1));
+    lo -= pad; hi += pad;
+    var X = xScale(t0, t1), Y = yScale(lo, hi);
+    var step = niceStep((hi - lo) / 4);
+    var g = '', v, i;
+    for (v = Math.ceil(lo / step) * step; v <= hi; v += step) {
+      g += '<line class="' + (v === 0 ? 'zero' : 'grid') + '" x1="' + ML + '" x2="' + (CW - MR) + '" y1="' + n1(Y(v)) + '" y2="' + n1(Y(v)) + '"></line>' +
+        '<text x="' + (ML - 6) + '" y="' + n1(Y(v) + 3) + '" text-anchor="end">' + (v > 0 ? '+' : (v < 0 ? MINUS : '')) + Math.abs(v) + '</text>';
+    }
+    var d = 'M' + n1(X(pts[0].t)) + ' ' + n1(Y(pts[0].v));
+    for (i = 1; i < pts.length; i++) d += 'L' + n1(X(pts[i].t)) + ' ' + n1(Y(pts[i].v));
+    d += 'H' + n1(X(t1));
+    var area = d + 'V' + n1(Y(0)) + 'H' + n1(X(pts[0].t)) + 'Z';
+    var cur = pts.slice(1).map(function (p) {
+      return { x: X(p.t), y: Y(p.v), label: dateLabel(p.t) + ' · game ' + p.n + ' · ' + sgn(p.v) + Math.abs(p.v) + ' net wins' };
+    });
+    var label = 'Wins minus losses over the season for ' + a.gameName;
+    return {
+      html: shell(id, label, g + xAxis(X, t0, t1) + '<path class="area" d="' + area + '"></path><path class="line" d="' + d + '"></path>'),
+      pts: cur
+    };
+  }
+
+  function wire(id, pts) {
+    var svg = document.getElementById(id);
+    if (!svg || !pts.length) return;
+    var cur = svg.querySelector('.cursor'), ln = cur.querySelector('line'), dot = cur.querySelector('circle'), tx = cur.querySelector('text');
+    function move(e) {
+      var r = svg.getBoundingClientRect();
+      var x = (e.clientX - r.left) * (CW / (r.width || CW));
+      var best = pts[0], bd = Infinity;
+      for (var i = 0; i < pts.length; i++) {
+        var dd = Math.abs(pts[i].x - x);
+        if (dd < bd) { bd = dd; best = pts[i]; }
+      }
+      ln.setAttribute('x1', best.x); ln.setAttribute('x2', best.x);
+      dot.setAttribute('cx', best.x); dot.setAttribute('cy', best.y);
+      tx.textContent = best.label;
+      var right = best.x > CW * 0.55;
+      tx.setAttribute('text-anchor', right ? 'end' : 'start');
+      tx.setAttribute('x', right ? best.x - 8 : best.x + 8);
+      tx.setAttribute('y', MT + 10);
+      svg.classList.add('on');
+    }
+    svg.addEventListener('pointermove', move);
+    svg.addEventListener('pointerdown', move);
+    svg.addEventListener('pointerleave', function () { svg.classList.remove('on'); });
+  }
+
+  /* ---------- card pieces ---------- */
+
+  function graph(a, idx, now, charts) {
+    var lpId = 'chart-lp-' + idx, recId = 'chart-rec-' + idx;
+    var lp = lpChart(a, lpId, now), rec = recordChart(a, recId, now);
+    if (lp.pts.length) charts.push({ id: lpId, pts: lp.pts });
+    if (rec.pts.length) charts.push({ id: recId, pts: rec.pts });
+    var showLp = (a.history || []).length >= 3;
+    var since = lp.since ? dateLabel(lp.since) : null;
+    var pending = a.backfill && a.backfill.pending > 0;
+    return '<div class="graph">' +
+      '<div class="gtabs" role="tablist">' +
+        '<button type="button" role="tab" data-tab="lp" aria-selected="' + showLp + '">LP ladder</button>' +
+        '<button type="button" role="tab" data-tab="rec" aria-selected="' + !showLp + '">Season record</button></div>' +
+      '<div data-pane="lp"' + (showLp ? '' : ' hidden') + '>' + lp.html +
+        '<p class="gnote">LP is recorded every 30 minutes' + (since ? ', starting ' + since : '') + '. Riot does not provide LP history, so earlier games cannot be plotted. Triangles mark promotions and demotions.</p></div>' +
+      '<div data-pane="rec"' + (showLp ? ' hidden' : '') + '>' + rec.html +
+        '<p class="gnote">Wins minus losses across every ranked Solo/Duo game this season.' +
+        (pending ? ' Still loading ' + fmt(a.backfill.pending) + ' older games, so the start of the season is incomplete.' : '') + '</p></div>' +
+      '</div>';
+  }
+
+  function formBlock(a) {
+    var r = a.recent20, s = a.season;
+    if (!r) return '<p class="none">No ranked games found this season yet.</p>';
+    var showDelta = s && s.games > r.games;
+    function stat(label, value, d, unit, title) {
+      var delta = showDelta && d !== null ? '<span class="delta ' + cls(d) + '">' + (d === 0 ? '0' : sgn(d) + Math.abs(d)) + unit + '</span>' : '';
+      return '<div><dt' + (title ? ' title="' + title + '"' : '') + '>' + label + '</dt><dd><span class="val">' + value + '</span>' + delta + '</dd></div>';
+    }
+    var pips = (a.last20 || []).map(function (g) {
+      return '<i class="pip ' + (g.win ? 'w' : 'l') + '" title="' + (g.win ? 'Win' : 'Loss') + ' · ' + esc(g.name) + ' · ' + g.k + '/' + g.de + '/' + g.a + '"></i>';
+    }).join('');
+    return '<div class="sec"><h3>Recent form</h3><small>Last ' + r.games + ' ranked games</small></div>' +
+      '<div class="pips" role="img" aria-label="' + r.wins + ' wins and ' + (r.games - r.wins) + ' losses, oldest to newest">' + pips + '</div>' +
+      '<dl class="stats">' +
+        stat('Win rate', Math.round(r.wr) + '%', showDelta ? Math.round(r.wr - s.wr) : 0, ' pts') +
+        stat('KDA', r.kda.toFixed(2), showDelta ? Math.round((r.kda - s.kda) * 100) / 100 : 0, '', 'Kills plus assists, divided by deaths') +
+        stat('Kill part.', Math.round(r.kp) + '%', showDelta ? Math.round(r.kp - s.kp) : 0, ' pts', 'Kill participation') +
+        stat('Length', mmss(r.len), null, '') +
+      '</dl>' + (showDelta ? '<p class="gnote" style="margin-top:-6px">Changes compare with the season average.</p>' : '');
+  }
+
+  function gamesBlock(a, ctx) {
+    var games = a.last3 || [];
+    var rows = games.map(function (g) {
+      var kda = g.de === 0 ? 'Perfect' : ((g.k + g.a) / g.de).toFixed(2);
+      var csm = g.dur ? (g.cs / (g.dur / 60)).toFixed(1) : '0.0';
+      return '<li class="game">' + champ(ctx, g, false) +
+        '<div class="gmain"><div class="gtop"><b class="res ' + (g.win ? 'win' : 'loss') + '">' + (g.win ? 'Victory' : 'Defeat') + '</b>' +
+        '<span>' + esc(g.name) + (g.role ? ' · ' + esc(g.role) : '') + '</span><span class="ago">' + mmss(g.dur) + ' · ' + ago(g.t, ctx.now) + '</span></div>' +
+        '<div class="gline"><span><i>KDA</i>' + g.k + '/' + g.de + '/' + g.a + ' <em>' + kda + '</em></span>' +
+        '<span><i>CS</i>' + g.cs + ' <em>' + csm + '/m</em></span><span><i>DMG</i>' + kfmt(g.dmg) + '</span>' +
+        '<span><i>KP</i>' + g.kp + '%</span><span><i>VIS</i>' + g.vis + '</span></div></div></li>';
+    }).join('');
+    return '<div class="divided"><div class="sec"><h3>Last 3 ranked games</h3></div></div>' +
+      (rows ? '<ul class="games">' + rows + '</ul>' : '<p class="none">No ranked games found this season yet.</p>');
+  }
+
+  function weekBlock(a, ctx) {
+    var w = a.week || [], wins = 0, losses = 0;
+    w.forEach(function (c) { wins += c.w; losses += c.l; });
+    var chips = w.map(function (c) {
+      var k = c.w > c.l ? 'win' : (c.w < c.l ? 'loss' : '');
+      return '<li class="chip ' + k + '" title="' + esc(c.name) + '">' + champ(ctx, c, true, 28) + c.w + '–' + c.l + '</li>';
+    }).join('');
+    return '<div class="divided"><div class="sec"><h3>Past 7 days</h3>' + (w.length ? '<span>' + wins + 'W ' + losses + 'L</span>' : '') + '</div></div>' +
+      (chips ? '<ul class="chips">' + chips + '</ul>' : '<p class="none">No ranked games in the past 7 days.</p>');
+  }
+
+  function playedBlock(a, ctx) {
+    var rows = (a.mostPlayed || []).map(function (c) {
+      var games = c.w + c.l;
+      return '<li class="pick">' + champ(ctx, c, false) + '<div class="pn">' + esc(c.name) + '<small>' + games + ' games &middot; ' + Math.round(100 * c.w / games) + '% win rate</small></div>' +
+        '<span class="rec">' + c.w + 'W ' + c.l + 'L</span></li>';
+    }).join('');
+    return '<div class="divided"><div class="sec"><h3>Season most played</h3></div></div>' +
+      (rows ? '<ul class="picks">' + rows + '</ul>' : '<p class="none">No ranked games found this season yet.</p>');
+  }
+
+  function card(a, i, ctx, charts) {
+    var r = a.rank;
+    var hasGames = !!(a.season || (a.last3 || []).length);
+    var loading = !!(a.backfill && a.backfill.pending > 0);
+    var v = r ? absLp(r.tier, r.division, r.lp) : 0;
+    var tierCss = r ? tierKey(r.tier) : 'silver';
+    var crest = r ? '<img class="crest" src="img/' + tierKey(r.tier) + '.png" alt="" width="64" height="56">' : '<span class="crest"></span>';
+    var gap = r ? (v < MASTER ? fmt(MASTER - v) + ' LP to Master' : 'Master reached') : '';
+    var wl = r ? '<p class="meta"><b>' + r.wins + 'W ' + r.losses + 'L</b> &middot; ' + Math.round(100 * r.wins / Math.max(1, r.wins + r.losses)) + '% win rate' +
+      (r.hotStreak ? ' &middot; on a win streak' : '') + '</p>' : '<p class="meta">No ranked Solo/Duo rank yet this season.</p>';
+    var roles = (a.roles || []).join(' / ');
+    var opgg = 'https://op.gg/lol/summoners/euw/' + encodeURIComponent(a.gameName) + '-' + encodeURIComponent(a.tagLine);
+    return '<li class="card' + (i === 0 && r ? ' first' : '') + '" style="--tier:var(--t-' + tierCss + ')">' +
+      '<div class="climb">' +
+        '<div class="head"><span class="pos">' + (i + 1) + '</span>' + crest +
+          '<div class="id"><h2>' + esc(a.gameName) + '<span class="tag">#' + esc(a.tagLine) + '</span></h2>' +
+          '<p class="epithet">' + esc(a.epithet) + (roles ? ' &middot; ' + esc(roles) : '') + '</p></div></div>' +
+        (a.error ? '<p class="err">Could not refresh this account: ' + esc(a.error) + '</p>' : '') +
+        '<div class="rankline"><span class="tier">' + esc(rankText(r)) + '</span>' + (r ? '<span class="lp">' + r.lp + ' LP</span>' : '') +
+          (gap ? '<span class="gap">' + gap + '</span>' : '') + '</div>' +
+        wl + track(a, ctx) + (hasGames || (a.history || []).length > 1 ? graph(a, i, ctx.now, charts) : '') +
+        (hasGames ? weekBlock(a, ctx) : '') +
+      '</div>' +
+      '<div class="form">' + (hasGames ? formBlock(a) + gamesBlock(a, ctx) + playedBlock(a, ctx) :
+        '<p class="none">' + (loading ? 'Loading this season’s ranked games…' : 'No ranked Solo/Duo games found this season yet.') + '</p>') +
+        '<p class="foot"><a href="' + opgg + '" target="_blank" rel="noopener">View on op.gg &#8599;</a></p></div>' +
+      '</li>';
+  }
+
+  /* ---------- page ---------- */
+
+  function render(data, now) {
+    var accounts = data.accounts.slice();
+    accounts.sort(function (x, y) {
+      var vx = x.rank ? absLp(x.rank.tier, x.rank.division, x.rank.lp) : -1;
+      var vy = y.rank ? absLp(y.rank.tier, y.rank.division, y.rank.lp) : -1;
+      return vy - vx;
+    });
+    var floor = trackFloor(accounts);
+    var ctx = { ver: data.ddragonVersion, now: now, floor: floor, n: (MASTER - floor) / 400, grad: gradient(floor) };
+    var charts = [];
+    var html = accounts.map(function (a, i) { return card(a, i, ctx, charts); }).join('');
+
+    var games = 0, pending = 0;
+    accounts.forEach(function (a) {
+      if (a.rank) games += a.rank.wins + a.rank.losses;
+      if (a.backfill) pending += a.backfill.pending;
+    });
+    var top = accounts[0], lead;
+    if (top && top.rank) {
+      var tv = absLp(top.rank.tier, top.rank.division, top.rank.lp);
+      lead = esc(top.gameName) + ' leads at ' + esc(rankText(top.rank)) +
+        (tv < MASTER ? ', ' + fmt(MASTER - tv) + ' LP from Master. ' : ' with ' + fmt(top.rank.lp) + ' LP. ') +
+        numberWord(accounts.length) + ' accounts, ' + fmt(games) + ' ranked games this season.';
+    } else {
+      lead = 'Ranked Solo/Duo progress for ' + numberWord(accounts.length).toLowerCase() + ' accounts.';
+    }
+    var updated = data.generatedAt ? new Date(data.generatedAt) : null;
+    var small = (updated ? 'Updated ' + updated.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '. ' : '') +
+      (pending > 0 ? 'Loading season history: ' + fmt(pending) + ' older games to go.' : '');
+    return { cards: html, lead: lead + (small ? '<small>' + small + '</small>' : ''), charts: charts };
+  }
+
+  function numberWord(n) { return ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'][n] || String(n); }
+
+  var NOTE =
+    '<p>Ranked Solo/Duo only, EUW. Data comes from the Riot Games API and refreshes every 30 minutes. LP to Master counts 100 LP per division. ' +
+    'Riot does not provide LP history, so the LP ladder graph starts when tracking began, while the season record covers every ranked game. Champion icons are served by Riot’s Data Dragon.</p>' +
+    '<p>Road to Masters isn’t endorsed by Riot Games and doesn’t reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. ' +
+    'Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p>';
+
+  function boot() {
+    var board = document.getElementById('board');
+    var lead = document.getElementById('lead');
+    document.getElementById('note').innerHTML = NOTE;
+
+    board.addEventListener('error', function (e) {
+      if (e.target && e.target.classList && e.target.classList.contains('champ')) e.target.classList.add('broken');
+    }, true);
+    board.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-tab]') : null;
+      if (!b) return;
+      var g = b.closest('.graph');
+      g.querySelectorAll('[data-tab]').forEach(function (x) { x.setAttribute('aria-selected', x === b ? 'true' : 'false'); });
+      g.querySelectorAll('[data-pane]').forEach(function (p) { p.hidden = p.getAttribute('data-pane') !== b.getAttribute('data-tab'); });
+    });
+
+    var current = null, timer = null;
+    function paint() {
+      setChartSize(board.clientWidth);
+      var out = render(current, Date.now());
+      board.innerHTML = out.cards;
+      lead.innerHTML = out.lead;
+      out.charts.forEach(function (c) { wire(c.id, c.pts); });
+    }
+    window.addEventListener('resize', function () {
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        if (current && Math.abs(chartWidthFor(board.clientWidth) - CW) > 24) paint();
+      }, 200);
+    });
+
+    return fetch('data.json', { cache: 'no-store' })
+      .then(function (res) { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
+      .then(function (data) { current = data; paint(); })
+      .catch(function () {
+        lead.textContent = 'No data yet.';
+        board.innerHTML = '<li class="state">The site has no data file yet. Run the “Update ranks” workflow from the repository’s Actions tab to create it.</li>';
+      });
+  }
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = { render: render, absLp: absLp, lpChart: lpChart, recordChart: recordChart, boot: boot };
+  else boot();
+})();
+</script>
+</body>
+</html>

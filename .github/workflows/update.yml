@@ -1,0 +1,57 @@
+name: Update ranks
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"   # every 30 minutes (UTC); GitHub may delay runs a few minutes
+  workflow_dispatch:          # lets you start a run by hand from the Actions tab
+
+permissions:
+  contents: write   # save state/ back to the repository
+  pages: write
+  id-token: write
+
+# Never cancel a run that is in progress: the first runs back-fill the season history.
+concurrency:
+  group: road-to-masters
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch ranked data from the Riot API
+        run: python scripts/fetch.py
+        env:
+          RIOT_API_KEY: ${{ secrets.RIOT_API_KEY }}
+
+      - name: Save state
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state
+          if git diff --cached --quiet; then
+            echo "No changes to save"
+          else
+            git commit -m "Update tracked ranked data"
+            git pull --rebase
+            git push
+          fi
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - id: deployment
+        uses: actions/deploy-pages@v4
