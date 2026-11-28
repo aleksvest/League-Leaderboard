@@ -222,6 +222,15 @@ def words(identifier):
     return re.sub(r"(?<!^)(?=[A-Z])", " ", identifier)
 
 
+def net_wins(games):
+    """Wins minus losses after each game, oldest first, as [start time, running total] pairs (the season graph)."""
+    running, out = 0, []
+    for g in sorted(games, key=lambda g: (g["t"], g["id"])):
+        running += 1 if g["win"] else -1
+        out.append([g["t"], running])
+    return out
+
+
 def summarize(games):
     count = len(games)
     if not count:
@@ -475,6 +484,7 @@ def build_account_output(account, riot_id, solo, error, history, matches_state, 
     seed = account.get("seedPeak")
     seed = {"tier": seed["tier"], "division": seed["rank"], "lp": seed["lp"]} if seed else None
     season = view(season_games, ladder_since(season_ts), [g for g in season_games if g["t"] >= now - 7 * 86400], [seed])
+    season["netWins"] = net_wins(season_games)
 
     # Challenge: only games from the moment the challenge started. LP counts from the rank entered for that
     # moment (startRank), or else from the first LP reading after it: Riot has no LP history, so nothing earlier is known.
