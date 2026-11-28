@@ -488,7 +488,8 @@ def main():
 
     api_key = os.environ.get("RIOT_API_KEY", "").strip()
     if not api_key:
-        sys.exit("RIOT_API_KEY is not set. Add it as a repository secret (see README.md).")
+        sys.exit("RIOT_API_KEY is not set. Add it as a repository secret named RIOT_API_KEY "
+                 "(Settings > Secrets and variables > Actions).")
 
     config = load_json(root / "accounts.json", None)
     if not config:
