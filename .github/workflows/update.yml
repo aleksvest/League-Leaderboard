@@ -2,7 +2,7 @@ name: Update Site
 
 on:
   schedule:
-    - cron: "*/30 * * * *"   # every 30 minutes (UTC); GitHub may delay runs a few minutes
+    - cron: "*/10 * * * *"   # every 10 minutes (UTC), so LP is read between games; GitHub may start runs late
   workflow_dispatch:          # lets you start a run by hand from the Actions tab
 
 permissions:

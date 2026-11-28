@@ -252,6 +252,9 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
 .res { font: 500 .75rem var(--font-data); text-transform: uppercase; letter-spacing: .08em; }
 .res.win { color: var(--win); }
 .res.loss { color: var(--loss); }
+.glp { font: 500 .75rem var(--font-data); font-variant-numeric: tabular-nums; color: var(--muted); }
+.glp.up { color: var(--win); }
+.glp.down { color: var(--loss); }
 .ago { margin-left: auto; font-size: .75rem; color: var(--muted); }
 .gline { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 4px; font: 400 .75rem/1.5 var(--font-data); font-variant-numeric: tabular-nums; }
 .gline i { font-style: normal; color: var(--muted); margin-right: 4px; letter-spacing: .04em; }
@@ -280,12 +283,16 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
 .chart .zero { stroke: var(--muted); stroke-dasharray: 3 3; }
 .chart text { fill: var(--muted); font: 11px var(--font-data); }
 .chart .line { fill: none; stroke: var(--tier); stroke-width: 2; stroke-linejoin: round; }
+.chart .line { stroke-linecap: round; }
 .chart .line.est { stroke-dasharray: 5 4; }
+.chart .gdot { stroke: var(--surface); stroke-width: 1.5; }
+.chart .empty { fill: var(--muted); font: 12px var(--font-body); }
+.chart .gdot.w { fill: var(--win); }
+.chart .gdot.l { fill: var(--loss); }
+.chart .gdot.m { fill: var(--muted); }
 .chart .tline { stroke-width: 1; stroke-dasharray: 4 3; stroke-opacity: .75; }
 .chart .tlabel { font: 500 10px var(--font-data); letter-spacing: .08em; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
 .chart .dot { fill: var(--surface); stroke: var(--tier); stroke-width: 2; }
-.chart .promo { fill: var(--win); }
-.chart .demo { fill: var(--loss); }
 .chart .cursor { visibility: hidden; pointer-events: none; }
 .chart.on .cursor { visibility: visible; }
 .chart .cursor line { stroke: var(--muted); stroke-dasharray: 2 3; }
@@ -448,43 +455,17 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
   function yScale(v0, v1) { var k = (CH - MT - MB) / ((v1 - v0) || 1); return function (v) { return CH - MB - (v - v0) * k; }; }
   function n1(x) { return (Math.round(x * 10) / 10).toString(); }
 
-  /* Ticks on whole months, days or hours, at most about six, so a chart that covers a few hours shows times
-     rather than the same date over and over. */
-  function timeTicks(t0, t1) {
-    var span = t1 - t0, out = [], n = 0, s, d;
-    if (span > 75 * DAY) {
-      d = new Date(t0);
-      d = new Date(d.getFullYear(), d.getMonth() + 1, 1);
-      while (d.getTime() < t1 && n++ < 24) {
-        out.push({ t: d.getTime(), label: d.toLocaleDateString('en-GB', { month: 'short' }) });
-        d = new Date(d.getFullYear(), d.getMonth() + 1, 1);
-      }
-    } else if (span > 2 * DAY) {
-      s = [1, 2, 3, 7, 14].filter(function (k) { return span / (k * DAY) <= 6; })[0] || 21;
-      d = new Date(t0);
-      d.setHours(24, 0, 0, 0); // the first midnight after the start
-      while (d.getTime() < t1 && n++ < 12) {
-        out.push({ t: d.getTime(), label: dateLabel(d.getTime()) });
-        d.setDate(d.getDate() + s);
-      }
-    } else {
-      s = [1, 2, 3, 6, 12].filter(function (k) { return span / (k * 3600e3) <= 6; })[0] || 24;
-      d = new Date(t0);
-      d.setMinutes(60, 0, 0); // the first full hour after the start
-      while (d.getHours() % s) d.setHours(d.getHours() + 1);
-      while (d.getTime() < t1 && n++ < 12) {
-        out.push({ t: d.getTime(), label: d.getHours() === 0 ? dateLabel(d.getTime()) : timeLabel(d.getTime()) });
-        d.setHours(d.getHours() + s);
-      }
+  /* Challenge game numbers along the bottom, in steps of 1, 2, 5, 10 … so there are at most about six. */
+  function gameAxis(X, x0, x1) {
+    var span = x1 - x0, steps = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500], s = 1000, i, g;
+    for (i = 0; i < steps.length; i++) if (span / steps[i] <= 6) { s = steps[i]; break; }
+    var out = '<text x="' + (ML - 6) + '" y="' + (CH - 8) + '" text-anchor="end">Game</text>';
+    for (g = Math.ceil(x0 / s) * s; g <= x1; g += s) {
+      var x = X(g), half = String(g).length * 3.4;
+      if (g === 0 || x - half < ML + 2 || x + half > CW - 2) continue; // no "game 0", and keep clear of the edges
+      out += '<text x="' + n1(x) + '" y="' + (CH - 8) + '" text-anchor="middle">' + g + '</text>';
     }
     return out;
-  }
-  function xAxis(X, t0, t1) {
-    return timeTicks(t0, t1).map(function (k) {
-      var x = X(k.t), half = k.label.length * 3.4;
-      if (x - half < ML - 10 || x + half > CW - 2) return ''; // too close to an edge to fit
-      return '<text x="' + n1(x) + '" y="' + (CH - 8) + '" text-anchor="middle">' + esc(k.label) + '</text>';
-    }).join('');
   }
   function lpStep(raw) {
     var c = [10, 20, 25, 50, 100, 200, 250, 500, 1000];
@@ -501,29 +482,27 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
       '<g class="cursor"><line y1="' + MT + '" y2="' + (CH - MB) + '"></line><circle class="dot" r="4"></circle><text></text></g></svg>';
   }
 
-  /* Which division a point sits in, as one number: Iron IV is 0, Master and above is 28. */
-  function divisionIndex(p) {
-    return isLadder(p.tier) ? (BASE[p.tier] + (DIV[p.division] || 0)) / 100 : MASTER / 100;
-  }
-
-  /* LP gained since the first point of the view: the rank entered for the challenge start, or else the first LP
-     reading. Each tier threshold in range is drawn as a line in that tier's colour, and the LP line is painted with a
-     gradient that switches colour exactly at those thresholds, so it turns the new tier's colour on a rank up. */
-  function lpChart(a, id, now) {
-    var hist = a.history || [];
-    if (!hist.length) return { html: '', pts: [] };
-    var pts = hist.map(function (p) {
-      return { t: p.t * 1000, v: absLp(p.tier, p.division, p.lp), p: p };
-    });
-    var base = pts[0].v;
+  /* LP gained game by game in the challenge, from the start: the rank entered for it, or else the first LP reading.
+     Riot gives no LP per game, so the fetch script works it out from LP readings taken every 10 minutes: one point
+     per reading that followed games. A single game is a green or red dot with its own LP change; several games
+     between two readings share one combined change, drawn dashed; an LP change with no game (a dodge or decay) is a
+     small grey square. Each tier threshold in range is drawn in that tier's colour, and the line is painted with a
+     gradient that switches colour at those thresholds, so it turns the new tier's colour on a rank up. */
+  function gameChart(a, id) {
+    var tr = a.lpTrack;
+    if (!tr || !tr.start) return { html: '', pts: [] };
+    var s = tr.start, base = absLp(s.tier, s.division, s.lp);
+    var pts = [{ x: s.x, v: base, st: null }].concat((tr.steps || []).map(function (st) {
+      return { x: st.x, v: absLp(st.tier, st.division, st.lp), st: st };
+    }));
     var gains = pts.map(function (p) { return p.v - base; });
-    var t0 = pts[0].t, tEnd = Math.max(now, pts[pts.length - 1].t), t1 = Math.max(tEnd, t0 + 2 * 3600e3);
+    var x0 = s.x, x1 = Math.max(pts[pts.length - 1].x, x0 + 5);
     var lo = Math.min(0, Math.min.apply(null, gains)), hi = Math.max(0, Math.max.apply(null, gains));
     var pad = Math.max(10, (hi - lo) * 0.12);
     lo -= pad; hi += pad;
     if (hi - lo < 100) { var mid = (hi + lo) / 2; lo = mid - 50; hi = mid + 50; }
     var step = lpStep((hi - lo) / 4);
-    var X = xScale(t0, t1), Y = yScale(lo, hi);
+    var X = xScale(x0, x1), Y = yScale(lo, hi);
     var g = '', v, i;
     for (v = Math.ceil(lo / step) * step; v <= hi; v += step) {
       g += '<line class="' + (v === 0 ? 'zero' : 'grid') + '" x1="' + ML + '" x2="' + (CW - MR) + '" y1="' + n1(Y(v)) + '" y2="' + n1(Y(v)) + '"></line>' +
@@ -551,31 +530,43 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
       stops.join('') + '</linearGradient></defs>';
     var paint = ' style="stroke:url(#' + gid + ')"';
 
-    var lines = '', k = 0;
-    if (a.start && a.start.exact && pts.length > 1) {
-      // From the rank entered for the start to the first LP reading the path is not known, so that stretch is dashed.
-      lines += '<path class="line est"' + paint + ' d="M' + n1(X(pts[0].t)) + ' ' + n1(Y(gains[0])) +
-        'L' + n1(X(pts[1].t)) + ' ' + n1(Y(gains[1])) + '"></path>';
-      k = 1;
+    // Straight segments from point to point: solid where the LP change is known exactly (one game, or no game),
+    // dashed where several games share one combined change.
+    var solid = '', dashed = '';
+    for (i = 1; i < pts.length; i++) {
+      var seg = 'M' + n1(X(pts[i - 1].x)) + ' ' + n1(Y(gains[i - 1])) + 'L' + n1(X(pts[i].x)) + ' ' + n1(Y(gains[i]));
+      if (pts[i].st.n <= 1 && pts[i].st.kind !== 'before') solid += seg; else dashed += seg;
     }
-    var d = 'M' + n1(X(pts[k].t)) + ' ' + n1(Y(gains[k]));
-    for (i = k + 1; i < pts.length; i++) d += 'H' + n1(X(pts[i].t)) + 'V' + n1(Y(gains[i]));
-    d += 'H' + n1(X(tEnd));
-    lines += '<path class="line"' + paint + ' d="' + d + '"></path>';
+    var lines = (dashed ? '<path class="line est"' + paint + ' d="' + dashed + '"></path>' : '') +
+      (solid ? '<path class="line"' + paint + ' d="' + solid + '"></path>' : '');
 
-    var marks = '', cur = [];
+    var marks = '', cur = [], r = pts.length > 120 ? 2.5 : 3.5;
     pts.forEach(function (p, idx) {
-      var x = X(p.t), y = Y(gains[idx]), c = tierAt(p.v);
-      var divNow = divisionIndex(p.p);
-      var divPrev = idx ? divisionIndex(pts[idx - 1].p) : divNow;
-      if (divNow > divPrev) marks += '<path class="promo" d="M' + n1(x) + ' ' + n1(y - 8) + 'l6 10h-12z"></path>';
-      else if (divNow < divPrev) marks += '<path class="demo" d="M' + n1(x) + ' ' + n1(y + 8) + 'l6 -10h-12z"></path>';
-      else if (pts.length <= 60) marks += '<circle class="dot" style="stroke:var(--t-' + c + ')" cx="' + n1(x) + '" cy="' + n1(y) + '" r="3"></circle>';
-      cur.push({ x: x, y: y, c: c, label: [dateTimeLabel(p.t),
-        rankText({ tier: p.p.tier, division: p.p.division }) + ' ' + p.p.lp + ' LP · ' + lpText(gains[idx])] });
+      var x = X(p.x), y = Y(gains[idx]), c = tierAt(p.v), st = p.st, now = rankText(st || s) + ' ' + (st || s).lp + ' LP', words;
+      var at = ' cx="' + n1(x) + '" cy="' + n1(y) + '" r="' + r + '"';
+      if (!st) {
+        marks += '<circle class="dot" style="stroke:var(--t-' + c + ')"' + at + '></circle>';
+        words = [(s.exact ? 'Start · ' : 'First LP reading · ') + dateTimeLabel(s.t * 1000), now];
+      } else if (st.kind === 'game') {
+        var win = st.w === 1, game = st.games[0];
+        marks += '<circle class="gdot ' + (win ? 'w' : 'l') + '"' + at + '></circle>';
+        words = ['Game ' + st.x + (game ? ' · ' + game.name : '') + ' · ' + (win ? 'Win' : 'Loss'), lpText(st.change) + ' · ' + now];
+      } else if (st.kind === 'games' || st.kind === 'before') {
+        marks += '<circle class="gdot m"' + at + '></circle>';
+        words = [(st.n > 1 ? 'Games ' + (st.x - st.n + 1) + '–' + st.x : 'Game ' + st.x) +
+          (st.kind === 'before' ? ' · before the first reading' : ' · ' + st.w + 'W ' + st.l + 'L'),
+          lpText(st.change) + (st.n > 1 ? ' together' : '') + ' · ' + now];
+      } else {
+        marks += '<rect class="gdot m" x="' + n1(x - r) + '" y="' + n1(y - r) + '" width="' + 2 * r + '" height="' + 2 * r + '"></rect>';
+        words = ['No game · dodge or decay', lpText(st.change) + ' · ' + now];
+      }
+      cur.push({ x: x, y: y, c: c, label: words });
     });
-    var label = 'LP gained over time for ' + a.gameName + ', from ' + dateLabel(t0) + ' to ' + dateLabel(tEnd) + ': ' + lpText(gains[gains.length - 1]);
-    return { html: shell(id, label, defs + g + tlines + xAxis(X, t0, t1) + lines + marks + tlabels), pts: cur };
+    var games = pts[pts.length - 1].x - x0;
+    var label = 'LP gained game by game for ' + a.gameName + ': ' + lpText(gains[gains.length - 1]) + ' over ' + Math.floor(games) + ' games';
+    var empty = pts.length === 1 ?
+      '<text class="empty" x="' + n1((ML + CW - MR) / 2) + '" y="' + n1(Y(0) - 14) + '" text-anchor="middle">No games tracked yet</text>' : '';
+    return { html: shell(id, label, defs + g + tlines + gameAxis(X, x0, x1) + lines + marks + tlabels + empty), pts: cur };
   }
 
   function wire(id, pts) {
@@ -614,9 +605,10 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
 
   /* ---------- card pieces ---------- */
 
-  /* One graph: LP gained. Nothing is shown until the account has an LP reading in this view. */
+  /* One graph, LP gained game by game, in the challenge view only. The season view has no graph. */
   function graph(a, idx, ctx, charts) {
-    var id = 'chart-lp-' + idx, lp = lpChart(a, id, ctx.now);
+    if (ctx.mode !== 'challenge') return '';
+    var id = 'chart-lp-' + idx, lp = gameChart(a, id);
     if (!lp.html) return '';
     if (lp.pts.length) charts.push({ id: id, pts: lp.pts });
     return '<div class="graph"><div class="gtabs"><h3 class="gtab">LP gained</h3></div>' + lp.html + '</div>';
@@ -650,6 +642,7 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
       var csm = g.dur ? (g.cs / (g.dur / 60)).toFixed(1) : '0.0';
       return '<li class="game">' + champ(ctx, g, false) +
         '<div class="gmain"><div class="gtop"><b class="res ' + (g.win ? 'win' : 'loss') + '">' + (g.win ? 'Victory' : 'Defeat') + '</b>' +
+        (g.lp != null ? '<span class="glp ' + cls(g.lp) + '">' + lpText(g.lp) + '</span>' : '') +
         '<span>' + esc(g.name) + (g.role ? ' · ' + esc(g.role) : '') + '</span><span class="ago">' + mmss(g.dur) + ' · ' + ago(g.t, ctx.now) + '</span></div>' +
         '<div class="gline"><span><i>KDA</i>' + g.k + '/' + g.de + '/' + g.a + ' <em>' + kda + '</em></span>' +
         '<span><i>CS</i>' + g.cs + ' <em>' + csm + '/m</em></span><span><i>DMG</i>' + kfmt(g.dmg) + '</span>' +
@@ -830,8 +823,9 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
     var views = (ctx.start ? ' Challenge counts every game from ' + esc(dateLabel(ctx.start)) + ' at ' + esc(timeLabel(ctx.start)) +
       ', when the game that kicked it off began.' : '') +
       (ctx.season ? ' Season covers every game since ' + esc(dateLabel(ctx.season)) + '.' : '');
-    return '<p>Ranked Solo/Duo only, EUW.' + views + ' Data comes from the Riot Games API and refreshes every 30 minutes. LP to Master counts 100 LP per division. ' +
-      'Riot does not provide LP history, so the LP graph starts when tracking began, and a challenge LP change counts from the player’s rank at the start when it has been entered, otherwise from the first LP reading. ' +
+    return '<p>Ranked Solo/Duo only, EUW.' + views + ' Data comes from the Riot Games API and refreshes every 10 minutes. LP to Master counts 100 LP per division. ' +
+      'Riot does not provide LP history or LP per game, so LP is read every 10 minutes: when one game was played between two readings, the change is that game’s own; when several were, only their combined change is known. ' +
+      'A challenge LP change counts from the player’s rank at the start when it has been entered, otherwise from the first LP reading. ' +
       'Champion icons are served by Riot’s Data Dragon.</p>' + LEGAL;
   }
 
@@ -896,7 +890,7 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
       });
   }
 
-  if (typeof module !== 'undefined' && module.exports) module.exports = { render: render, viewOf: viewOf, absLp: absLp, lpChart: lpChart, boot: boot };
+  if (typeof module !== 'undefined' && module.exports) module.exports = { render: render, viewOf: viewOf, absLp: absLp, gameChart: gameChart, boot: boot };
   else boot();
 })();
 </script>

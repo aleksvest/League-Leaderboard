@@ -46,6 +46,14 @@ MAX_PER_SECOND = 18
 # New match details fetched per run. The first runs back-fill the season, a few hundred at a time.
 MAX_NEW_MATCHES = int(os.environ.get("RIOT_MAX_NEW_MATCHES", "300"))
 CHUNK = 10
+# Runs come every 10 minutes. An account's game list is only fetched when it may have changed: the win/loss count
+# moved, the account played within RECENT_PLAY seconds (Riot lists a game a few minutes after it ends), or on
+# roughly one run an hour as a safety net.
+RECENT_PLAY = 3600
+# A game is matched to the LP reading that first counted it. It must have ended after the previous reading (or at
+# most LINK_BEFORE seconds before it, when Riot updated the counts late) and by the reading (plus LINK_AFTER).
+LINK_BEFORE = 180
+LINK_AFTER = 120
 
 
 def log(message):
@@ -280,10 +288,18 @@ def refresh_account(client, account, history, matches_state, list_from, now):
 
     entries = client.get(client.region, f"/lol/league/v4/entries/by-puuid/{puuid}") or []
     solo = next((e for e in entries if e.get("queueType") == SOLO_LEAGUE), None)
+    points = (history.get(riot_id) or {}).get("points", [])
+    before = points[-1] if points else None  # the last reading that differed from the one before it
     if solo:
         record_snapshot(history, riot_id, solo, now)
 
     state = matches_state.setdefault(riot_id, {"ids": [], "missing": [], "matches": {}})
+    played_now = solo["wins"] + solo["losses"] if solo else None
+    played_before = before["w"] + before["l"] if before else None
+    if (state["ids"] and played_now == played_before
+            and not (before and now - before["t"] < RECENT_PLAY) and (now // 600) % 6):
+        return puuid, solo  # nothing new to list: no games since the last check
+
     known = set(state["ids"])
     fresh, start = [], 0
     while True:
@@ -342,6 +358,44 @@ def fetch_match_details(client, matches_state, puuids, budget):
 
 
 # ---------------------------------------------------------------------------
+# LP per game
+# ---------------------------------------------------------------------------
+
+def lp_events(points, games):
+    """What happened between each pair of consecutive LP readings.
+
+    Riot gives no LP per game, only the current LP, so it is worked out from the readings. Each reading stores the
+    win and loss counts: the games played between two readings is the change in those counts, and the LP change
+    between them belongs to those games. With one game that is the game's own LP change; with several it is their
+    combined change; an LP change with no game is a dodge or decay. Games are matched to readings by when they ended.
+    """
+    def end(g):
+        return g["t"] + g["dur"]
+
+    by_end = sorted(games, key=lambda g: (end(g), g["id"]))
+    events, used = [], set()
+    for a, b in zip(points, points[1:]):
+        wins, losses = b["w"] - a["w"], b["l"] - a["l"]
+        if wins < 0 or losses < 0:
+            continue  # the counts went down: a new season began
+        n = wins + losses
+        change = abs_lp(b["tier"], b["rank"], b["lp"]) - abs_lp(a["tier"], a["rank"], a["lp"])
+        if not n and not change:
+            continue
+        linked = []
+        if n:
+            pool = [g for g in by_end if g["id"] not in used and a["t"] - LINK_BEFORE < end(g) <= b["t"] + LINK_AFTER]
+            pool.sort(key=lambda g: (end(g) > a["t"], end(g)))  # games that ended after the earlier reading first
+            linked = sorted(pool[-n:], key=end)
+            # Keep the match only if its results fit the counts; a game Riot has not listed yet is linked next run.
+            if sum(g["win"] for g in linked) > wins or sum(not g["win"] for g in linked) > losses:
+                linked = []
+            used.update(g["id"] for g in linked)
+        events.append({"a": a, "b": b, "n": n, "w": wins, "l": losses, "change": change, "games": linked})
+    return events
+
+
+# ---------------------------------------------------------------------------
 # Building the file the page reads
 # ---------------------------------------------------------------------------
 
@@ -396,12 +450,8 @@ def build_account_output(account, riot_id, solo, error, history, matches_state, 
         last3 = []
         for g in games[:3]:
             last3.append(dict(champion(g["champ"]), t=g["t"], dur=g["dur"], win=g["win"], role=ROLE_NAMES.get(g["role"], ""),
-                              k=g["k"], de=g["de"], a=g["a"], cs=g["cs"], dmg=g["dmg"], kp=g["kp"], vis=g["vis"]))
-
-        running, net_wins = 0, []
-        for g in reversed(games):  # oldest first
-            running += 1 if g["win"] else -1
-            net_wins.append([g["t"], running])
+                              k=g["k"], de=g["de"], a=g["a"], cs=g["cs"], dmg=g["dmg"], kp=g["kp"], vis=g["vis"],
+                              lp=game_lp.get(g["id"])))  # None when the game's own LP change is not known
 
         peaks = [current, *extra_peaks] + [{"tier": p["tier"], "division": p["division"], "lp": p["lp"]} for p in ladder]
         return {
@@ -413,9 +463,12 @@ def build_account_output(account, riot_id, solo, error, history, matches_state, 
             "last3": last3,
             "chips": grouped(chips),
             "mostPlayed": grouped(games)[:3],
-            "netWins": net_wins,
             "history": ladder,
         }
+
+    # LP per game from the readings; a game's own LP change is known when it was the only game between two readings.
+    events = lp_events(points, played)
+    game_lp = {e["games"][0]["id"]: e["change"] for e in events if e["n"] == 1 and len(e["games"]) == 1}
 
     # Season: every game since the season start. The season peak can be seeded by hand in accounts.json.
     season_games = [g for g in played if g["t"] >= season_ts]
@@ -440,6 +493,7 @@ def build_account_output(account, riot_id, solo, error, history, matches_state, 
     challenge["start"] = start
     challenge["lpChange"] = (abs_lp(current["tier"], current["division"], current["lp"])
                              - abs_lp(start["tier"], start["division"], start["lp"])) if current and start else None
+    challenge["lpTrack"] = lp_track(start, [p for p in points if p["t"] >= challenge_ts], events, challenge_games, champion)
 
     pending = len([i for i in state["ids"] if i not in state["matches"] and i not in set(state["missing"])])
 
@@ -452,6 +506,48 @@ def build_account_output(account, riot_id, solo, error, history, matches_state, 
         "rank": rank,
         "backfill": {"pending": pending, "total": len(state["ids"])},
         "views": {"season": season, "challenge": challenge},
+    }
+
+
+def lp_track(start, readings, events, challenge_games, champion):
+    """The challenge LP graph, game by game: a start point and one step per reading that changed the LP or counts.
+
+    x is the challenge game number after the step. Games played between the challenge start and the first reading
+    are counted, and with a rank entered for the start (exact) they form one combined step; otherwise the graph
+    starts at the first reading. An LP change with no game sits half a game after the game before it.
+    """
+    if not start or not readings:
+        return None
+    first = readings[0]["t"]
+    after = [e for e in events if e["a"]["t"] >= first]
+    # Challenge games that ended before the first reading. Counted by end time, not as "all games minus those since",
+    # because Riot lists a game a few minutes after it ends and that would leave the count one short meanwhile.
+    linked = {g["id"] for e in after for g in e["games"]}
+    earlier = sum(1 for g in challenge_games if g["t"] + g["dur"] <= first + LINK_AFTER and g["id"] not in linked)
+    steps, count = [], (0 if start["exact"] else earlier)
+
+    def rank_after(p):
+        return {"t": p["t"], "tier": p["tier"], "division": p["rank"], "lp": p["lp"]}
+
+    if start["exact"]:
+        reading = readings[0]
+        change = (abs_lp(reading["tier"], reading["rank"], reading["lp"])
+                  - abs_lp(start["tier"], start["division"], start["lp"]))
+        if earlier or change:
+            count = earlier
+            steps.append(dict(rank_after(reading), x=count, n=earlier, change=change, kind="before", games=[]))
+    for e in after:
+        if e["n"]:
+            count += e["n"]
+            x, kind = count, ("game" if e["n"] == 1 else "games")
+        else:
+            x, kind = count + 0.5, "none"
+        steps.append(dict(rank_after(e["b"]), x=x, n=e["n"], w=e["w"], l=e["l"], change=e["change"], kind=kind,
+                          games=[dict(champion(g["champ"]), win=g["win"]) for g in e["games"]]))
+    return {
+        "start": {"x": 0 if start["exact"] else earlier, "t": start["t"], "tier": start["tier"],
+                  "division": start["division"], "lp": start["lp"], "exact": start["exact"]},
+        "steps": steps,
     }
 
 
