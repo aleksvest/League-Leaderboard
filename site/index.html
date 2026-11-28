@@ -101,7 +101,6 @@ h1 {
 .legend span { display: inline-flex; align-items: center; gap: 8px; }
 .lg-now { width: 12px; height: 12px; border-radius: 50%; border: 3px solid var(--ink); background: var(--surface); }
 .lg-peak { width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 7px solid var(--gold); }
-.lg-summit { width: 24px; height: 18px; object-fit: contain; }
 
 /* Board */
 .board { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
@@ -114,7 +113,7 @@ h1 {
   border-radius: 4px;
 }
 .climb { padding: 20px 18px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.form { padding: 20px 18px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.form { padding: 20px 18px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 14px; min-width: 0; container-type: inline-size; }
 @media (min-width: 900px) {
   .card { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
   .form { border-top: 0; border-left: 1px solid var(--line); }
@@ -229,7 +228,9 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
 .pip { flex: 1; height: 14px; border-radius: 2px; background: var(--even-bg); }
 .pip.w { background: var(--win); }
 .pip.l { background: var(--loss); }
-.stats { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(68px, 1fr)); gap: 12px 10px; }
+.stats { margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 10px; }
+/* Two by two where four "Avg." labels would not fit side by side */
+@container (max-width: 399px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .stats div { min-width: 0; }
 .stats dt { font-size: .75rem; color: var(--muted); }
 .stats dd { margin: 2px 0 0; }
@@ -271,20 +272,17 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
 
 /* Graph */
 .graph { display: flex; flex-direction: column; gap: 10px; }
-.gtabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
-.gtabs button {
-  appearance: none; background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px;
-  padding: 6px 10px; font: 500 .75rem var(--font-data); letter-spacing: .1em; text-transform: uppercase;
-  color: var(--muted); cursor: pointer;
-}
-.gtabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--gold); }
+.gtabs { display: flex; border-bottom: 1px solid var(--line); }
+.gtab { margin-bottom: -1px; padding: 6px 10px; border-bottom: 2px solid var(--gold); color: var(--ink); letter-spacing: .1em; }
 .chart { width: 100%; height: auto; display: block; touch-action: pan-y; }
 .chart .grid { stroke: var(--line); stroke-width: 1; }
 .chart .grid.major { stroke: var(--muted); stroke-opacity: .45; }
 .chart .zero { stroke: var(--muted); stroke-dasharray: 3 3; }
 .chart text { fill: var(--muted); font: 11px var(--font-data); }
 .chart .line { fill: none; stroke: var(--tier); stroke-width: 2; stroke-linejoin: round; }
-.chart .area { fill: var(--tier); fill-opacity: .12; stroke: none; }
+.chart .line.est { stroke-dasharray: 5 4; }
+.chart .tline { stroke-width: 1; stroke-dasharray: 4 3; stroke-opacity: .75; }
+.chart .tlabel { font: 500 10px var(--font-data); letter-spacing: .08em; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
 .chart .dot { fill: var(--surface); stroke: var(--tier); stroke-width: 2; }
 .chart .promo { fill: var(--win); }
 .chart .demo { fill: var(--loss); }
@@ -317,8 +315,7 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
 
   <div class="legend" aria-hidden="true">
     <span><i class="lg-now"></i>Current rank</span>
-    <span><i class="lg-peak"></i><span id="peak-label">Peak since the start</span></span>
-    <span><img class="lg-summit" src="img/master.png" alt="">Master</span>
+    <span><i class="lg-peak"></i><span id="peak-label">Peak</span></span>
   </div>
 
   <ol class="board" id="board"><li class="state">Loading&hellip;</li></ol>
@@ -451,40 +448,53 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
   function yScale(v0, v1) { var k = (CH - MT - MB) / ((v1 - v0) || 1); return function (v) { return CH - MB - (v - v0) * k; }; }
   function n1(x) { return (Math.round(x * 10) / 10).toString(); }
 
+  /* Ticks on whole months, days or hours, at most about six, so a chart that covers a few hours shows times
+     rather than the same date over and over. */
   function timeTicks(t0, t1) {
-    var span = t1 - t0, out = [], i;
+    var span = t1 - t0, out = [], n = 0, s, d;
     if (span > 75 * DAY) {
-      var d = new Date(t0);
+      d = new Date(t0);
       d = new Date(d.getFullYear(), d.getMonth() + 1, 1);
-      while (d.getTime() < t1) {
-        out.push({ t: d.getTime(), label: d.toLocaleDateString('en-GB', { month: 'short' }), anchor: 'middle' });
+      while (d.getTime() < t1 && n++ < 24) {
+        out.push({ t: d.getTime(), label: d.toLocaleDateString('en-GB', { month: 'short' }) });
         d = new Date(d.getFullYear(), d.getMonth() + 1, 1);
       }
+    } else if (span > 2 * DAY) {
+      s = [1, 2, 3, 7, 14].filter(function (k) { return span / (k * DAY) <= 6; })[0] || 21;
+      d = new Date(t0);
+      d.setHours(24, 0, 0, 0); // the first midnight after the start
+      while (d.getTime() < t1 && n++ < 12) {
+        out.push({ t: d.getTime(), label: dateLabel(d.getTime()) });
+        d.setDate(d.getDate() + s);
+      }
     } else {
-      var last = null;
-      for (i = 0; i <= 4; i++) {
-        var label = dateLabel(t0 + span * i / 4);
-        if (label === last) continue; // a span of a day or two would otherwise repeat the same date
-        last = label;
-        out.push({ t: t0 + span * i / 4, label: label, anchor: i === 0 ? 'start' : (i === 4 ? 'end' : 'middle') });
+      s = [1, 2, 3, 6, 12].filter(function (k) { return span / (k * 3600e3) <= 6; })[0] || 24;
+      d = new Date(t0);
+      d.setMinutes(60, 0, 0); // the first full hour after the start
+      while (d.getHours() % s) d.setHours(d.getHours() + 1);
+      while (d.getTime() < t1 && n++ < 12) {
+        out.push({ t: d.getTime(), label: d.getHours() === 0 ? dateLabel(d.getTime()) : timeLabel(d.getTime()) });
+        d.setHours(d.getHours() + s);
       }
     }
     return out;
   }
   function xAxis(X, t0, t1) {
     return timeTicks(t0, t1).map(function (k) {
-      return '<text x="' + n1(X(k.t)) + '" y="' + (CH - 8) + '" text-anchor="' + k.anchor + '">' + esc(k.label) + '</text>';
+      var x = X(k.t), half = k.label.length * 3.4;
+      if (x - half < ML - 10 || x + half > CW - 2) return ''; // too close to an edge to fit
+      return '<text x="' + n1(x) + '" y="' + (CH - 8) + '" text-anchor="middle">' + esc(k.label) + '</text>';
     }).join('');
   }
-  function ladderLabel(v) {
-    if (v === MASTER) return 'Master';
-    if (v > MASTER) return '+' + (v - MASTER);
-    return SHORT[TIERS[Math.floor(v / 400)]] + ' ' + DIV_NAMES[Math.floor((v % 400) / 100)];
-  }
-  function niceStep(raw) {
-    var c = [1, 2, 5, 10, 20, 50, 100, 200, 500];
+  function lpStep(raw) {
+    var c = [10, 20, 25, 50, 100, 200, 250, 500, 1000];
     for (var i = 0; i < c.length; i++) if (c[i] >= raw) return c[i];
-    return 1000;
+    return 2000;
+  }
+  /* The tier a ladder position is in, for colouring: iron to diamond, then master for everything above. */
+  function tierAt(v) { return v >= MASTER ? 'master' : TIERS[Math.max(0, Math.floor(v / 400))].toLowerCase(); }
+  function gstop(offset, tier) {
+    return '<stop offset="' + Math.max(0, Math.min(1, offset)).toFixed(4) + '" style="stop-color:var(--t-' + tier + ')"></stop>';
   }
   function shell(id, label, inner) {
     return '<svg id="' + id + '" class="chart" viewBox="0 0 ' + CW + ' ' + CH + '" role="img" aria-label="' + esc(label) + '">' + inner +
@@ -496,85 +506,85 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
     return isLadder(p.tier) ? (BASE[p.tier] + (DIV[p.division] || 0)) / 100 : MASTER / 100;
   }
 
+  /* LP gained since the first point of the view: the rank entered for the challenge start, or else the first LP
+     reading. Each tier threshold in range is drawn as a line in that tier's colour, and the LP line is painted with a
+     gradient that switches colour exactly at those thresholds, so it turns the new tier's colour on a rank up. */
   function lpChart(a, id, now) {
     var hist = a.history || [];
-    if (!hist.length) return { html: '<p class="none">No ranked LP has been recorded for this account yet.</p>', pts: [] };
+    if (!hist.length) return { html: '', pts: [] };
     var pts = hist.map(function (p) {
       return { t: p.t * 1000, v: absLp(p.tier, p.division, p.lp), p: p };
     });
-    var t0 = pts[0].t, t1 = Math.max(now, pts[pts.length - 1].t);
-    if (t1 - t0 < DAY) t1 = t0 + DAY;
-    var vs = pts.map(function (p) { return p.v; });
-    var lo = Math.min.apply(null, vs) - 40, hi = Math.max.apply(null, vs) + 40;
-    if (hi - lo < 200) { var mid = (hi + lo) / 2; lo = mid - 100; hi = mid + 100; }
-    lo = Math.max(0, Math.floor(lo / 100) * 100);
-    hi = Math.ceil(hi / 100) * 100;
-    var X = xScale(t0, t1), Y = yScale(lo, hi), span = hi - lo;
-    var step = span <= 500 ? 100 : (span <= 1000 ? 200 : 400);
-    var g = '', v, i;
-    for (v = Math.ceil(lo / step) * step; v <= hi; v += step) {
-      g += '<line class="grid' + (v % 400 === 0 ? ' major' : '') + '" x1="' + ML + '" x2="' + (CW - MR) + '" y1="' + n1(Y(v)) + '" y2="' + n1(Y(v)) + '"></line>' +
-        '<text x="' + (ML - 6) + '" y="' + n1(Y(v) + 3) + '" text-anchor="end">' + ladderLabel(v) + '</text>';
-    }
-    var d = 'M' + n1(X(pts[0].t)) + ' ' + n1(Y(pts[0].v));
-    for (i = 1; i < pts.length; i++) d += 'H' + n1(X(pts[i].t)) + 'V' + n1(Y(pts[i].v));
-    d += 'H' + n1(X(t1));
-    var marks = '', cur = [];
-    pts.forEach(function (p, idx) {
-      var x = X(p.t), y = Y(p.v), prev = idx ? pts[idx - 1] : null;
-      var divNow = divisionIndex(p.p);
-      var divPrev = prev ? divisionIndex(prev.p) : divNow;
-      if (divNow > divPrev) marks += '<path class="promo" d="M' + n1(x) + ' ' + n1(y - 8) + 'l6 10h-12z"></path>';
-      else if (divNow < divPrev) marks += '<path class="demo" d="M' + n1(x) + ' ' + n1(y + 8) + 'l6 -10h-12z"></path>';
-      else if (pts.length <= 60) marks += '<circle class="dot" cx="' + n1(x) + '" cy="' + n1(y) + '" r="3"></circle>';
-      cur.push({ x: x, y: y, label: dateTimeLabel(p.t) + ' · ' + rankText({ tier: p.p.tier, division: p.p.division }) + ' ' + p.p.lp + ' LP' });
-    });
-    var label = 'LP over time for ' + a.gameName + ', from ' + dateLabel(t0) + ' to ' + dateLabel(t1);
-    return {
-      html: shell(id, label, g + xAxis(X, t0, t1) + '<path class="line" d="' + d + '"></path>' + marks),
-      pts: cur, since: t0
-    };
-  }
-
-  function recordChart(a, id, now, start) {
-    var nw = a.netWins || [];
-    if (!nw.length) return { html: '<p class="none">No ranked games to plot yet.</p>', pts: [] };
-    // The line begins at zero at the challenge start, or an hour before the first game if that is earlier.
-    var zero = nw[0][0] * 1000 - 3600000;
-    if (start != null) zero = Math.min(zero, start);
-    var pts = [{ t: zero, v: 0, n: 0 }].concat(nw.map(function (p, i) {
-      return { t: p[0] * 1000, v: p[1], n: i + 1 };
-    }));
-    var t0 = pts[0].t, t1 = Math.max(now, pts[pts.length - 1].t);
-    var vs = pts.map(function (p) { return p.v; });
-    var lo = Math.min(0, Math.min.apply(null, vs)), hi = Math.max(0, Math.max.apply(null, vs));
-    var pad = Math.max(2, Math.round((hi - lo) * 0.1));
+    var base = pts[0].v;
+    var gains = pts.map(function (p) { return p.v - base; });
+    var t0 = pts[0].t, tEnd = Math.max(now, pts[pts.length - 1].t), t1 = Math.max(tEnd, t0 + 2 * 3600e3);
+    var lo = Math.min(0, Math.min.apply(null, gains)), hi = Math.max(0, Math.max.apply(null, gains));
+    var pad = Math.max(10, (hi - lo) * 0.12);
     lo -= pad; hi += pad;
+    if (hi - lo < 100) { var mid = (hi + lo) / 2; lo = mid - 50; hi = mid + 50; }
+    var step = lpStep((hi - lo) / 4);
     var X = xScale(t0, t1), Y = yScale(lo, hi);
-    var step = niceStep((hi - lo) / 4);
     var g = '', v, i;
     for (v = Math.ceil(lo / step) * step; v <= hi; v += step) {
       g += '<line class="' + (v === 0 ? 'zero' : 'grid') + '" x1="' + ML + '" x2="' + (CW - MR) + '" y1="' + n1(Y(v)) + '" y2="' + n1(Y(v)) + '"></line>' +
-        '<text x="' + (ML - 6) + '" y="' + n1(Y(v) + 3) + '" text-anchor="end">' + (v > 0 ? '+' : (v < 0 ? MINUS : '')) + Math.abs(v) + '</text>';
+        '<text x="' + (ML - 6) + '" y="' + n1(Y(v) + 3) + '" text-anchor="end">' + (v === 0 ? '0' : sgn(v) + Math.abs(v)) + '</text>';
     }
-    var d = 'M' + n1(X(pts[0].t)) + ' ' + n1(Y(pts[0].v));
-    for (i = 1; i < pts.length; i++) d += 'L' + n1(X(pts[i].t)) + ' ' + n1(Y(pts[i].v));
-    d += 'H' + n1(X(t1));
-    var area = d + 'V' + n1(Y(0)) + 'H' + n1(X(pts[0].t)) + 'Z';
-    var cur = pts.slice(1).map(function (p) {
-      return { x: X(p.t), y: Y(p.v), label: dateLabel(p.t) + ' · game ' + p.n + ' · ' + sgn(p.v) + Math.abs(p.v) + ' net wins' };
+
+    // Tier thresholds inside the chart, and the gradient stops that change the line's colour at each one.
+    // A threshold belongs to the tier above it (Platinum IV 0 LP is Platinum), so each switch sits half the
+    // 2px stroke below the threshold: a line resting exactly on a threshold is drawn wholly in the new colour.
+    var bottom = base + lo, top = base + hi, stops = [], tlines = '', tlabels = '', colour = tierAt(bottom), at = 0, b;
+    var halfStroke = 1 / (CH - MT - MB);
+    for (b = (Math.floor(bottom / 400) + 1) * 400; b < top && b <= MASTER; b += 400) {
+      if (b <= 0) continue;
+      var off = Math.max(at, (b - bottom) / (top - bottom) - halfStroke), ty = Y(b - base), next = tierAt(b);
+      stops.push(gstop(at, colour), gstop(off, colour));
+      colour = next;
+      at = off;
+      tlines += '<line class="tline" style="stroke:var(--t-' + next + ')" x1="' + ML + '" x2="' + (CW - MR) + '" y1="' + n1(ty) + '" y2="' + n1(ty) + '"></line>';
+      tlabels += '<text class="tlabel" style="fill:var(--t-' + next + ')" x="' + (CW - MR - 2) + '" y="' + n1(ty - 4) + '" text-anchor="end">' +
+        NAMES[next.toUpperCase()].toUpperCase() + '</text>';
+    }
+    stops.push(gstop(at, colour), gstop(1, colour));
+    var gid = id + '-tiers';
+    var defs = '<defs><linearGradient id="' + gid + '" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="' + n1(Y(lo)) + '" y2="' + n1(Y(hi)) + '">' +
+      stops.join('') + '</linearGradient></defs>';
+    var paint = ' style="stroke:url(#' + gid + ')"';
+
+    var lines = '', k = 0;
+    if (a.start && a.start.exact && pts.length > 1) {
+      // From the rank entered for the start to the first LP reading the path is not known, so that stretch is dashed.
+      lines += '<path class="line est"' + paint + ' d="M' + n1(X(pts[0].t)) + ' ' + n1(Y(gains[0])) +
+        'L' + n1(X(pts[1].t)) + ' ' + n1(Y(gains[1])) + '"></path>';
+      k = 1;
+    }
+    var d = 'M' + n1(X(pts[k].t)) + ' ' + n1(Y(gains[k]));
+    for (i = k + 1; i < pts.length; i++) d += 'H' + n1(X(pts[i].t)) + 'V' + n1(Y(gains[i]));
+    d += 'H' + n1(X(tEnd));
+    lines += '<path class="line"' + paint + ' d="' + d + '"></path>';
+
+    var marks = '', cur = [];
+    pts.forEach(function (p, idx) {
+      var x = X(p.t), y = Y(gains[idx]), c = tierAt(p.v);
+      var divNow = divisionIndex(p.p);
+      var divPrev = idx ? divisionIndex(pts[idx - 1].p) : divNow;
+      if (divNow > divPrev) marks += '<path class="promo" d="M' + n1(x) + ' ' + n1(y - 8) + 'l6 10h-12z"></path>';
+      else if (divNow < divPrev) marks += '<path class="demo" d="M' + n1(x) + ' ' + n1(y + 8) + 'l6 -10h-12z"></path>';
+      else if (pts.length <= 60) marks += '<circle class="dot" style="stroke:var(--t-' + c + ')" cx="' + n1(x) + '" cy="' + n1(y) + '" r="3"></circle>';
+      cur.push({ x: x, y: y, c: c, label: [dateTimeLabel(p.t),
+        rankText({ tier: p.p.tier, division: p.p.division }) + ' ' + p.p.lp + ' LP · ' + lpText(gains[idx])] });
     });
-    var label = 'Wins minus losses over time for ' + a.gameName;
-    return {
-      html: shell(id, label, g + xAxis(X, t0, t1) + '<path class="area" d="' + area + '"></path><path class="line" d="' + d + '"></path>'),
-      pts: cur
-    };
+    var label = 'LP gained over time for ' + a.gameName + ', from ' + dateLabel(t0) + ' to ' + dateLabel(tEnd) + ': ' + lpText(gains[gains.length - 1]);
+    return { html: shell(id, label, defs + g + tlines + xAxis(X, t0, t1) + lines + marks + tlabels), pts: cur };
   }
 
   function wire(id, pts) {
     var svg = document.getElementById(id);
     if (!svg || !pts.length) return;
     var cur = svg.querySelector('.cursor'), ln = cur.querySelector('line'), dot = cur.querySelector('circle'), tx = cur.querySelector('text');
+    var NS = 'http://www.w3.org/2000/svg', l1 = document.createElementNS(NS, 'tspan'), l2 = document.createElementNS(NS, 'tspan');
+    tx.appendChild(l1);
+    tx.appendChild(l2);
     function move(e) {
       var r = svg.getBoundingClientRect();
       var x = (e.clientX - r.left) * (CW / (r.width || CW));
@@ -585,11 +595,16 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
       }
       ln.setAttribute('x1', best.x); ln.setAttribute('x2', best.x);
       dot.setAttribute('cx', best.x); dot.setAttribute('cy', best.y);
-      tx.textContent = best.label;
-      var right = best.x > CW * 0.55;
-      tx.setAttribute('text-anchor', right ? 'end' : 'start');
-      tx.setAttribute('x', right ? best.x - 8 : best.x + 8);
-      tx.setAttribute('y', MT + 10);
+      dot.style.stroke = 'var(--t-' + best.c + ')';
+      // Two lines (when, then rank and LP gained), kept inside the chart on either side of the cursor.
+      l1.textContent = best.label[0];
+      l2.textContent = best.label[1];
+      var w = Math.max(l1.getComputedTextLength(), l2.getComputedTextLength());
+      var left = best.x + 10;
+      if (left + w > CW - 4) left = best.x - 10 - w;
+      if (left < 4) left = 4;
+      l1.setAttribute('x', n1(left)); l1.setAttribute('y', MT + 10);
+      l2.setAttribute('x', n1(left)); l2.setAttribute('y', MT + 25);
       svg.classList.add('on');
     }
     svg.addEventListener('pointermove', move);
@@ -599,24 +614,12 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
 
   /* ---------- card pieces ---------- */
 
+  /* One graph: LP gained. Nothing is shown until the account has an LP reading in this view. */
   function graph(a, idx, ctx, charts) {
-    var lpId = 'chart-lp-' + idx, recId = 'chart-rec-' + idx;
-    var lp = lpChart(a, lpId, ctx.now), rec = recordChart(a, recId, ctx.now, ctx.mode === 'challenge' ? ctx.start : null);
-    if (lp.pts.length) charts.push({ id: lpId, pts: lp.pts });
-    if (rec.pts.length) charts.push({ id: recId, pts: rec.pts });
-    var showLp = (a.history || []).length >= 3;
-    var since = lp.since ? dateLabel(lp.since) : null;
-    var pending = a.backfill && a.backfill.pending > 0;
-    return '<div class="graph">' +
-      '<div class="gtabs" role="tablist">' +
-        '<button type="button" role="tab" data-tab="lp" aria-selected="' + showLp + '">LP ladder</button>' +
-        '<button type="button" role="tab" data-tab="rec" aria-selected="' + !showLp + '">' + ctx.t.record + '</button></div>' +
-      '<div data-pane="lp"' + (showLp ? '' : ' hidden') + '>' + lp.html +
-        '<p class="gnote">LP is recorded every 30 minutes' + (since ? ', starting ' + since : '') + '. Riot does not provide LP history, so games before the first reading cannot be plotted one by one. Triangles mark promotions and demotions.</p></div>' +
-      '<div data-pane="rec"' + (showLp ? ' hidden' : '') + '>' + rec.html +
-        '<p class="gnote">' + ctx.t.recordNote +
-        (pending ? ' Still loading ' + fmt(a.backfill.pending) + ' older games, so the start of the ' + ctx.t.span + ' is incomplete.' : '') + '</p></div>' +
-      '</div>';
+    var id = 'chart-lp-' + idx, lp = lpChart(a, id, ctx.now);
+    if (!lp.html) return '';
+    if (lp.pts.length) charts.push({ id: id, pts: lp.pts });
+    return '<div class="graph"><div class="gtabs"><h3 class="gtab">LP gained</h3></div>' + lp.html + '</div>';
   }
 
   function formBlock(a, ctx) {
@@ -634,9 +637,9 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
       '<div class="pips" role="img" aria-label="' + r.wins + ' wins and ' + (r.games - r.wins) + ' losses, oldest to newest">' + pips + '</div>' +
       '<dl class="stats">' +
         stat('Win rate', Math.round(r.wr) + '%', showDelta ? Math.round(r.wr - s.wr) : 0, ' pts') +
-        stat('KDA', r.kda.toFixed(2), showDelta ? Math.round((r.kda - s.kda) * 100) / 100 : 0, '', 'Kills plus assists, divided by deaths') +
-        stat('Kill part.', Math.round(r.kp) + '%', showDelta ? Math.round(r.kp - s.kp) : 0, ' pts', 'Kill participation') +
-        stat('Length', mmss(r.len), null, '') +
+        stat('Avg. KDA', r.kda.toFixed(2), showDelta ? Math.round((r.kda - s.kda) * 100) / 100 : 0, '', 'Kills plus assists, divided by deaths') +
+        stat('Avg. Kill part.', Math.round(r.kp) + '%', showDelta ? Math.round(r.kp - s.kp) : 0, ' pts', 'Kill participation') +
+        stat('Avg. Length', mmss(r.len), null, '') +
       '</dl>' + (showDelta ? '<p class="gnote" style="margin-top:-6px">Changes compare with ' + ctx.t.avg + '.</p>' : '');
   }
 
@@ -656,7 +659,7 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
       (rows ? '<ul class="games">' + rows + '</ul>' : '<p class="none">' + ctx.t.none + '</p>');
   }
 
-  /* Champions with a win-loss record: the past 7 days in the season view, everything since the start in the challenge view. */
+  /* Champions played in the past 7 days with their win-loss record. Season view only. */
   function chipsBlock(a, ctx) {
     var w = a.chips || [], wins = 0, losses = 0;
     w.forEach(function (c) { wins += c.w; losses += c.l; });
@@ -701,7 +704,8 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
           (c ? ' &middot; ' + Math.round(c.wr) + '% win rate' : '') + streak + '</p>' :
         '<p class="meta"><b>' + r.wins + 'W ' + r.losses + 'L</b> &middot; ' + Math.round(100 * r.wins / Math.max(1, r.wins + r.losses)) + '% win rate' + streak + '</p>';
     var roles = (a.roles || []).join(' / ');
-    var opgg = 'https://op.gg/lol/summoners/euw/' + encodeURIComponent(a.gameName) + '-' + encodeURIComponent(a.tagLine);
+    var ugg = 'https://u.gg/lol/profile/euw1/' + encodeURIComponent(a.gameName.toLowerCase()) + '-' +
+      encodeURIComponent(a.tagLine.toLowerCase()) + '/overview';
     return '<li class="card' + (i === 0 && r ? ' first' : '') + '" style="--tier:var(--t-' + tierCss + ')">' +
       '<div class="climb">' +
         '<div class="head"><span class="pos">' + (i + 1) + '</span>' + crest +
@@ -710,12 +714,12 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
         (a.error ? '<p class="err">Could not refresh this account: ' + esc(a.error) + '</p>' : '') +
         '<div class="rankline"><span class="tier">' + esc(rankText(r)) + '</span>' + (r ? '<span class="lp">' + r.lp + ' LP</span>' : '') +
           chg + (gap ? '<span class="gap">' + gap + '</span>' : '') + '</div>' +
-        wl + track(a, ctx) + (hasGames || (a.history || []).length > 1 ? graph(a, i, ctx, charts) : '') +
-        (hasGames ? chipsBlock(a, ctx) : '') +
+        wl + track(a, ctx) + graph(a, i, ctx, charts) +
+        (hasGames && ctx.mode === 'season' ? chipsBlock(a, ctx) : '') +
       '</div>' +
       '<div class="form">' + (hasGames ? formBlock(a, ctx) + gamesBlock(a, ctx) + playedBlock(a, ctx) :
         '<p class="none">' + (loading ? 'Loading ranked games…' : ctx.t.noneCard) + '</p>') +
-        '<p class="foot"><a href="' + opgg + '" target="_blank" rel="noopener">Open profile on op.gg &#8599;</a></p></div>' +
+        '<p class="foot"><a href="' + ugg + '" target="_blank" rel="noopener">Open on U.GG</a></p></div>' +
       '</li>';
   }
 
@@ -755,15 +759,12 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
   /* Words that change with the Challenge / Season switch. */
   var TEXT = {
     challenge: {
-      peak: 'Peak since the start', legend: 'Peak since the start', record: 'Challenge record', span: 'challenge',
-      recordNote: 'Wins minus losses across every ranked Solo/Duo game since the challenge started.',
-      chips: 'Since the challenge started', chipsNone: 'No ranked games since the challenge started.',
+      peak: 'Peak', legend: 'Peak',
       played: 'Most played', avg: 'the average since the start',
       none: 'No ranked games since the challenge started.', noneCard: 'No ranked Solo/Duo games since the challenge started.'
     },
     season: {
-      peak: 'Season peak', legend: 'Peak this season', record: 'Season record', span: 'season',
-      recordNote: 'Wins minus losses across every ranked Solo/Duo game this season.',
+      peak: 'Season peak', legend: 'Peak this season',
       chips: 'Past 7 days', chipsNone: 'No ranked games in the past 7 days.',
       played: 'Season most played', avg: 'the season average',
       none: 'No ranked games found this season yet.', noneCard: 'No ranked Solo/Duo games found this season yet.'
@@ -830,7 +831,7 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
       ', when the game that kicked it off began.' : '') +
       (ctx.season ? ' Season covers every game since ' + esc(dateLabel(ctx.season)) + '.' : '');
     return '<p>Ranked Solo/Duo only, EUW.' + views + ' Data comes from the Riot Games API and refreshes every 30 minutes. LP to Master counts 100 LP per division. ' +
-      'Riot does not provide LP history, so the LP ladder starts when tracking began, and a challenge LP change counts from the player’s rank at the start when it has been entered, otherwise from the first LP reading. ' +
+      'Riot does not provide LP history, so the LP graph starts when tracking began, and a challenge LP change counts from the player’s rank at the start when it has been entered, otherwise from the first LP reading. ' +
       'Champion icons are served by Riot’s Data Dragon.</p>' + LEGAL;
   }
 
@@ -844,13 +845,6 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
     board.addEventListener('error', function (e) {
       if (e.target && e.target.classList && e.target.classList.contains('champ')) e.target.classList.add('broken');
     }, true);
-    board.addEventListener('click', function (e) {
-      var b = e.target.closest ? e.target.closest('[data-tab]') : null;
-      if (!b) return;
-      var g = b.closest('.graph');
-      g.querySelectorAll('[data-tab]').forEach(function (x) { x.setAttribute('aria-selected', x === b ? 'true' : 'false'); });
-      g.querySelectorAll('[data-pane]').forEach(function (p) { p.hidden = p.getAttribute('data-pane') !== b.getAttribute('data-tab'); });
-    });
 
     /* Challenge is the default view; #season in the address opens the season view, so a link can point at either. */
     var current = null, timer = null;
@@ -902,7 +896,7 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
       });
   }
 
-  if (typeof module !== 'undefined' && module.exports) module.exports = { render: render, viewOf: viewOf, absLp: absLp, lpChart: lpChart, recordChart: recordChart, boot: boot };
+  if (typeof module !== 'undefined' && module.exports) module.exports = { render: render, viewOf: viewOf, absLp: absLp, lpChart: lpChart, boot: boot };
   else boot();
 })();
 </script>
