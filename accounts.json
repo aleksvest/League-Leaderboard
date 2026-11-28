@@ -1,49 +1,43 @@
 {
   "region": "euw1",
   "routing": "europe",
-  "seasonStart": "2026-01-08",
-  "challengeStart": "2026-11-27T00:09:38+01:00",
+  "challengeStart": "2026-11-29T00:42:00+01:00",
   "accounts": [
     {
       "gameName": "Zeuss",
       "tagLine": "Athen",
       "epithet": "King of Olympus",
-      "seedPeak": { "tier": "DIAMOND", "rank": "IV", "lp": 95 },
-      "startRank": { "tier": "DIAMOND", "rank": "IV", "lp": 67, "estimated": true }
+      "startRank": { "tier": "DIAMOND", "rank": "IV", "lp": 28 }
     },
     {
       "gameName": "Hermes",
       "tagLine": "Athen",
       "epithet": "Messenger of the Gods",
-      "seedPeak": { "tier": "EMERALD", "rank": "IV", "lp": 69 },
-      "startRank": { "tier": "PLATINUM", "rank": "II", "lp": 63, "estimated": true }
+      "startRank": { "tier": "PLATINUM", "rank": "I", "lp": 23 }
     },
     {
       "gameName": "Apollo",
       "tagLine": "Athen",
       "epithet": "God of Light and Music",
-      "startRank": { "tier": "GOLD", "rank": "IV", "lp": 76, "estimated": true }
+      "startRank": { "tier": "GOLD", "rank": "IV", "lp": 76 }
     },
     {
       "gameName": "Kronos",
       "tagLine": "Athen",
       "epithet": "Titan of Time",
-      "seedPeak": { "tier": "PLATINUM", "rank": "II", "lp": 50 },
-      "startRank": { "tier": "PLATINUM", "rank": "II", "lp": 26, "estimated": true }
+      "startRank": { "tier": "PLATINUM", "rank": "II", "lp": 47 }
     },
     {
       "gameName": "Helios",
       "tagLine": "Athen",
       "epithet": "Titan of the Sun",
-      "seedPeak": { "tier": "PLATINUM", "rank": "IV", "lp": 22 },
-      "startRank": { "tier": "PLATINUM", "rank": "IV", "lp": 20, "estimated": true }
+      "startRank": { "tier": "PLATINUM", "rank": "IV", "lp": 0 }
     },
     {
       "gameName": "Hercules",
       "tagLine": "Athen",
       "epithet": "Hero of the Twelve Labours",
-      "seedPeak": { "tier": "GOLD", "rank": "I", "lp": 98 },
-      "startRank": { "tier": "SILVER", "rank": "III", "lp": 91, "estimated": true }
+      "startRank": { "tier": "SILVER", "rank": "I", "lp": 15 }
     }
   ]
 }

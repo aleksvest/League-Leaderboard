@@ -2,7 +2,7 @@ name: Update Site
 
 on:
   schedule:
-    - cron: "*/10 * * * *"   # every 10 minutes (UTC), so LP is read between games; GitHub may start runs late
+    - cron: "11,41 * * * *"   # every 30 minutes, away from :00 and :30 when GitHub drops scheduled runs under load
   workflow_dispatch:          # lets you start a run by hand from the Actions tab
 
 permissions:
@@ -10,7 +10,7 @@ permissions:
   pages: write
   id-token: write
 
-# Never cancel a run that is in progress: the first runs back-fill the season history.
+# Never cancel a run that is in progress: it may be saving state.
 concurrency:
   group: road-to-masters
   cancel-in-progress: false
