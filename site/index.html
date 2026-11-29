@@ -96,28 +96,26 @@ h1 {
    than a phone, so there it scrolls sideways with the players' names pinned on the left. */
 .race-wrap { margin-top: 28px; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
 .race-scroll { overflow-x: auto; }
-.race { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.race th, .race td { padding: 10px 0 10px 20px; text-align: right; white-space: nowrap; font-weight: 400; }
+/* Uniform columns: the player column has a set width and the seven numbers share the rest equally, centred. */
+.race { width: 100%; min-width: 640px; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
+.race th, .race td { padding: 11px 6px; text-align: center; white-space: nowrap; font-weight: 400; }
 /* Column names along the top, in the site's small label style */
 .race thead th { padding-top: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line); font: 500 .6875rem/1.2 var(--font-data); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.race thead .rh { width: 6rem; }
 .race tbody tr:nth-child(odd) > * { background: var(--stripe); }
-.race .rwho { position: sticky; left: 0; padding-left: 16px; padding-right: 16px; text-align: left; background: var(--surface); }
+.race .rwho { width: 14rem; position: sticky; left: 0; padding-left: 16px; padding-right: 12px; text-align: left; background: var(--surface); overflow: hidden; text-overflow: ellipsis; }
 .race .rpos { display: inline-block; width: 1.25rem; margin-right: 8px; text-align: center; font: 500 .75rem var(--font-data); color: var(--muted); }
 .race tbody tr:first-child .rpos { color: var(--gold); }
 .race .rcrest { width: 30px; height: 26px; margin-right: 10px; object-fit: contain; vertical-align: middle; }
 .race .rname { font: 400 1.125rem/1.2 var(--font-display); vertical-align: middle; }
-.race .rnum { font: 500 .9375rem var(--font-data); }
-.race .rnum:last-child, .race thead th:last-child { padding-right: 16px; }
+.race .rnum { font: 500 .9375rem var(--font-data); color: var(--ink); }
 .race .rnum.up { color: var(--win); }
 .race .rnum.down { color: var(--loss); }
-.race .rnum.best { color: var(--gold); font-weight: 600; }
-.race .rnum.dim { color: var(--muted); }
-@media (max-width: 559px) { .race thead .rh { width: auto; } }
+.race .rnum.best { color: var(--gold); }
+.race th:last-child, .race td:last-child { padding-right: 12px; }
 @media (min-width: 900px) {
-  .race .rwho { padding-left: 24px; }
-  .race .rnum:last-child, .race thead th:last-child { padding-right: 24px; }
+  .race .rwho { width: 16rem; padding-left: 24px; }
+  .race th:last-child, .race td:last-child { padding-right: 18px; }
 }
 
 .legend {
@@ -248,8 +246,9 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
 /* Last three games: one row each, the result as the row's coloured edge. The LP column has a fixed width so the
    K/D/A column lines up from row to row. */
 .games { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-/* Side by side, the match history takes the height the rest of the card leaves it (fitHistory shows the games that fit) */
-.games.fit { flex: 1 1 0; min-height: 0; overflow: hidden; }
+/* A game row and a "Most played" row are the same height with the same gap, so each champion row on the left
+   makes room for exactly one game on the right. */
+.game, .pick { min-height: 44px; }
 .game { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; column-gap: 12px; padding-left: 10px; border-left: 3px solid var(--line); }
 .game.win { border-left-color: var(--win); }
 .game.loss { border-left-color: var(--loss); }
@@ -265,7 +264,7 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
 .gnum.down { color: var(--loss); }
 
 /* Most played */
-.picks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.picks { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .pick { display: flex; align-items: center; gap: 12px; font-size: .875rem; }
 .pn { flex: 1; min-width: 0; }
 .pn small { display: block; font: 400 .75rem var(--font-data); color: var(--muted); }
@@ -435,7 +434,10 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
   /* One row per game: champion with the result and length, K/D/A, and the LP change with when it was played. The
      result is also the row's coloured edge; role, CS, damage, kill participation and vision are in the row's tooltip. */
   function gamesBlock(a, ctx) {
-    var rows = (a.matches || a.last3 || []).map(function (g) {
+    // Two more games than the champions under "Most played": three picks show five games, and each new pick makes
+    // room for one more (a champion row and a game row are the same height).
+    var picks = (a.mostPlayed || []).length;
+    var rows = (a.matches || a.last3 || []).slice(0, picks + 2).map(function (g) {
       var kda = g.de === 0 ? 'Perfect' : ((g.k + g.a) / g.de).toFixed(2);
       var csm = g.dur ? (g.cs / (g.dur / 60)).toFixed(1) : '0.0';
       var more = (g.role ? g.role + ' · ' : '') + g.cs + ' CS (' + csm + ' a minute) · ' + kfmt(g.dmg) + ' damage · ' +
@@ -447,31 +449,6 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
           (g.lp != null ? lpText(g.lp) : '–') + '<small>' + ago(g.t, ctx.now) + '</small></div></li>';
     }).join('');
     return rows ? '<div class="divided"><div class="sec"><h3>Match history</h3></div></div><ul class="games">' + rows + '</ul>' : '';
-  }
-
-  /* The match history shows as many whole games as fit in the height the rest of the card gives it, and at least
-     three. Side by side, the left column (rank, record, most played) usually sets the card's height, so when a player
-     picks a new champion and "Most played" gets a row, more games show. Stacked on a phone, it shows three. */
-  var MIN_MATCHES = 3;
-  function fitHistory(board) {
-    board.querySelectorAll('.card').forEach(function (card) {
-      var list = card.querySelector('.games');
-      if (!list) return;
-      var rows = [].slice.call(list.children), i;
-      rows.forEach(function (r) { r.hidden = false; });
-      list.style.minHeight = '';
-      var sideBySide = card.querySelector('.form').getBoundingClientRect().left > card.querySelector('.climb').getBoundingClientRect().left + 1;
-      list.classList.toggle('fit', sideBySide);
-      if (!sideBySide) {
-        rows.forEach(function (r, k) { r.hidden = k >= MIN_MATCHES; });
-        return;
-      }
-      var top = list.getBoundingClientRect().top, room = list.clientHeight;
-      for (i = 0; i < rows.length; i++) if (rows[i].getBoundingClientRect().bottom - top > room + 0.5) break;
-      var shown = Math.max(i, Math.min(MIN_MATCHES, rows.length));
-      if (shown > i) list.style.minHeight = (rows[shown - 1].getBoundingClientRect().bottom - top) + 'px'; // too little room: grow to three
-      rows.forEach(function (r, k) { r.hidden = k >= shown; });
-    });
   }
 
   function playedBlock(a, ctx) {
@@ -498,7 +475,7 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
           (a.lpChange != null ? lpText(a.lpChange) : '–') + '</span>' +
           (a.start ? '<span class="sub">from ' + (esc(rankText(a.start)) + ' ' + a.start.lp + ' LP').replace(/ /g, '&nbsp;') + '</span>' : '') + '</dd></div>' +
         '<div><dt>Record</dt><dd><span class="val">' + (c ? c.wins + 'W ' + (c.games - c.wins) + 'L' : '0W 0L') + '</span>' +
-          (c ? '<span class="sub">' + Math.round(c.wr) + '% win rate' + (r.hotStreak ? ' · on a win streak' : '') + '</span>' : '') + '</dd></div>' +
+          (c ? '<span class="sub">' + Math.round(c.wr) + '% win rate</span>' : '') + '</dd></div>' +
       '</dl>';
     var roles = (a.roles || []).join(' / ');
     var ugg = 'https://u.gg/lol/profile/euw1/' + encodeURIComponent(a.gameName.toLowerCase()) + '-' +
@@ -548,7 +525,7 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
         cell(a, 'wr', c ? Math.round(c.wr) + '%' : '–', 'Win rate', 'best in the group') +
         cell(a, 'kda', c ? c.kda.toFixed(2) : '–', 'KDA', 'best in the group') +
         cell(a, 'kp', c ? Math.round(c.kp) + '%' : '–', 'Kill participation', 'best in the group') +
-        cell(a, 'len', c ? mmss(c.len) : '–', 'Average game length', 'the shortest in the group', ' dim') + '</tr>';
+        cell(a, 'len', c ? mmss(c.len) : '–', 'Average game length', 'the shortest in the group') + '</tr>';
     }).join('');
     return '<div class="race-scroll"><table class="race"><thead><tr><th scope="col" class="rwho"><span class="sr">Player</span></th>' +
       '<th scope="col" class="rh">+/-</th><th scope="col" class="rh">Matches</th><th scope="col" class="rh">W/L</th>' +
@@ -604,16 +581,6 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
         lead.innerHTML = out.lead;
         race.innerHTML = out.race;
         race.hidden = !out.race;
-        // Fit the match histories now, again once the web fonts have loaded, and whenever the window is resized.
-        var queued = false;
-        function refit() {
-          if (queued) return;
-          queued = true;
-          requestAnimationFrame(function () { queued = false; fitHistory(board); });
-        }
-        refit();
-        window.addEventListener('resize', refit);
-        if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit);
       })
       .catch(function () {
         lead.textContent = 'No data yet.';
