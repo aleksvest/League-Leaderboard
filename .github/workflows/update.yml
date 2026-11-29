@@ -2,8 +2,6 @@ name: Update Site
 
 on:
   schedule:
-    # GitHub runs this schedule as whoever last changed this file and skips it when that account can only read the
-    # repository, so commit changes to this file from an account with write access.
     - cron: "3-59/10 * * * *"   # every 10 minutes (:03, :13 … :53), so LP is read between games, and away from :00 and :30 when GitHub drops scheduled runs under load
   workflow_dispatch:          # lets you start a run by hand from the Actions tab
 
