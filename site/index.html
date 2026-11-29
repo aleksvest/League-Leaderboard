@@ -247,6 +247,8 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
 /* Last three games: one row each, the result as the row's coloured edge. The LP column has a fixed width so the
    K/D/A column lines up from row to row. */
 .games { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+/* Side by side, the match history takes the height the rest of the card leaves it (fitHistory shows the games that fit) */
+.games.fit { flex: 1 1 0; min-height: 0; overflow: hidden; }
 .game { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; column-gap: 12px; padding-left: 10px; border-left: 3px solid var(--line); }
 .game.win { border-left-color: var(--win); }
 .game.loss { border-left-color: var(--loss); }
@@ -432,7 +434,7 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
   /* One row per game: champion with the result and length, K/D/A, and the LP change with when it was played. The
      result is also the row's coloured edge; role, CS, damage, kill participation and vision are in the row's tooltip. */
   function gamesBlock(a, ctx) {
-    var rows = (a.last3 || []).map(function (g) {
+    var rows = (a.matches || a.last3 || []).map(function (g) {
       var kda = g.de === 0 ? 'Perfect' : ((g.k + g.a) / g.de).toFixed(2);
       var csm = g.dur ? (g.cs / (g.dur / 60)).toFixed(1) : '0.0';
       var more = (g.role ? g.role + ' · ' : '') + g.cs + ' CS (' + csm + ' a minute) · ' + kfmt(g.dmg) + ' damage · ' +
@@ -443,7 +445,32 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
         '<div class="gnum ' + (g.lp != null ? cls(g.lp) : '') + '"' + (g.lp == null ? ' title="LP change not known"' : '') + '>' +
           (g.lp != null ? lpText(g.lp) : '–') + '<small>' + ago(g.t, ctx.now) + '</small></div></li>';
     }).join('');
-    return rows ? '<div class="divided"><div class="sec"><h3>Last 3 ranked games</h3></div></div><ul class="games">' + rows + '</ul>' : '';
+    return rows ? '<div class="divided"><div class="sec"><h3>Match history</h3></div></div><ul class="games">' + rows + '</ul>' : '';
+  }
+
+  /* The match history shows as many whole games as fit in the height the rest of the card gives it, and at least
+     three. Side by side, the left column (rank, record, most played) usually sets the card's height, so when a player
+     picks a new champion and "Most played" gets a row, more games show. Stacked on a phone, it shows three. */
+  var MIN_MATCHES = 3;
+  function fitHistory(board) {
+    board.querySelectorAll('.card').forEach(function (card) {
+      var list = card.querySelector('.games');
+      if (!list) return;
+      var rows = [].slice.call(list.children), i;
+      rows.forEach(function (r) { r.hidden = false; });
+      list.style.minHeight = '';
+      var sideBySide = card.querySelector('.form').getBoundingClientRect().left > card.querySelector('.climb').getBoundingClientRect().left + 1;
+      list.classList.toggle('fit', sideBySide);
+      if (!sideBySide) {
+        rows.forEach(function (r, k) { r.hidden = k >= MIN_MATCHES; });
+        return;
+      }
+      var top = list.getBoundingClientRect().top, room = list.clientHeight;
+      for (i = 0; i < rows.length; i++) if (rows[i].getBoundingClientRect().bottom - top > room + 0.5) break;
+      var shown = Math.max(i, Math.min(MIN_MATCHES, rows.length));
+      if (shown > i) list.style.minHeight = (rows[shown - 1].getBoundingClientRect().bottom - top) + 'px'; // too little room: grow to three
+      rows.forEach(function (r, k) { r.hidden = k >= shown; });
+    });
   }
 
   function playedBlock(a, ctx) {
@@ -456,7 +483,7 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
   }
 
   /* Left: who, rank, the climb to Master, LP gained and the record since the start, and the most played champions.
-     Right: recent form and the last three games. */
+     Right: recent form and the match history. */
   function card(a, i, ctx) {
     var r = a.rank, c = a.overall;
     var v = r ? absLp(r.tier, r.division, r.lp) : 0;
@@ -571,6 +598,16 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
         lead.innerHTML = out.lead;
         race.innerHTML = out.race;
         race.hidden = !out.race;
+        // Fit the match histories now, again once the web fonts have loaded, and whenever the window is resized.
+        var queued = false;
+        function refit() {
+          if (queued) return;
+          queued = true;
+          requestAnimationFrame(function () { queued = false; fitHistory(board); });
+        }
+        refit();
+        window.addEventListener('resize', refit);
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit);
       })
       .catch(function () {
         lead.textContent = 'No data yet.';

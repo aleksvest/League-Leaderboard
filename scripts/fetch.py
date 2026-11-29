@@ -46,6 +46,8 @@ MAX_PER_SECOND = 18
 # New match details fetched per run. The first runs back-fill the season, a few hundred at a time.
 MAX_NEW_MATCHES = int(os.environ.get("RIOT_MAX_NEW_MATCHES", "300"))
 CHUNK = 10
+# Games in each account's match history in data.json (the page shows as many as fit).
+MATCH_HISTORY = 20
 # Runs come every 10 minutes. An account's game list is only fetched when it may have changed: the win/loss count
 # moved, the account played within RECENT_PLAY seconds (Riot lists a game a few minutes after it ends), or on
 # roughly one run an hour as a safety net.
@@ -462,11 +464,12 @@ def build_account_output(account, riot_id, solo, error, history, matches_state, 
                     roles.append(ROLE_NAMES[role])
 
         last20 = list(reversed(games[:20]))  # oldest to newest for the form strip
-        last3 = []
-        for g in games[:3]:
-            last3.append(dict(champion(g["champ"]), t=g["t"], dur=g["dur"], win=g["win"], role=ROLE_NAMES.get(g["role"], ""),
-                              k=g["k"], de=g["de"], a=g["a"], cs=g["cs"], dmg=g["dmg"], kp=g["kp"], vis=g["vis"],
-                              lp=game_lp.get(g["id"])))  # None when the game's own LP change is not known
+        # The match history: the page shows as many of these, newest first, as fit beside the rest of the card.
+        matches = []
+        for g in games[:MATCH_HISTORY]:
+            matches.append(dict(champion(g["champ"]), t=g["t"], dur=g["dur"], win=g["win"], role=ROLE_NAMES.get(g["role"], ""),
+                                k=g["k"], de=g["de"], a=g["a"], cs=g["cs"], dmg=g["dmg"], kp=g["kp"], vis=g["vis"],
+                                lp=game_lp.get(g["id"])))  # None when the game's own LP change is not known
 
         peaks = [current, *extra_peaks] + [{"tier": p["tier"], "division": p["division"], "lp": p["lp"]} for p in ladder]
         return {
@@ -475,7 +478,7 @@ def build_account_output(account, riot_id, solo, error, history, matches_state, 
             "recent20": summarize(games[:20]),
             "overall": summarize(games),
             "last20": [dict(champion(g["champ"]), win=g["win"], k=g["k"], de=g["de"], a=g["a"]) for g in last20],
-            "last3": last3,
+            "matches": matches,
             "chips": grouped(chips),
             "mostPlayed": grouped(games)[:3],
             "history": ladder,
