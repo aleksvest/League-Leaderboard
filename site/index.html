@@ -212,7 +212,6 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
 .sec small { font-size: .75rem; color: var(--muted); }
 .divided { padding-top: 14px; border-top: 1px solid var(--line); }
 .none { margin: 0; font-size: .8125rem; color: var(--muted); }
-.gnote { margin: -6px 0 0; font-size: .75rem; color: var(--muted); }
 
 /* Recent form: 20 slots, filled oldest to newest as games are played */
 .pips { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 3px; }
@@ -226,9 +225,6 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
 .stats dt { font-size: .75rem; color: var(--muted); }
 .stats dd { margin: 2px 0 0; }
 .val { display: block; font: 500 1.25rem/1.2 var(--font-data); font-variant-numeric: tabular-nums; }
-.delta { display: block; font: 400 .75rem/1.4 var(--font-data); font-variant-numeric: tabular-nums; color: var(--muted); }
-.delta.up { color: var(--win); }
-.delta.down { color: var(--loss); }
 
 /* Champion icons */
 .champ { width: 36px; height: 36px; border-radius: 4px; border: 1px solid var(--line); background: var(--even-bg); object-fit: cover; flex: none; display: block; }
@@ -394,7 +390,7 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
   /* The last 20 games since the start, oldest to newest, in 20 fixed slots. Until 20 games have been played the
      remaining slots stay empty, so the strip fills up as games are played. */
   function formBlock(a, ctx) {
-    var r = a.recent20, s = a.overall, games = a.last20 || [], slots = '';
+    var r = a.recent20, games = a.last20 || [], slots = '';
     for (var i = 0; i < SLOTS; i++) {
       var g = games[i];
       slots += g ? '<i class="pip ' + (g.win ? 'w' : 'l') + '" title="' + (g.win ? 'Win' : 'Loss') + ' · ' + esc(g.name) + ' · ' + g.k + '/' + g.de + '/' + g.a + '"></i>'
@@ -405,18 +401,17 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
       (r ? plural(r.wins, 'win') + ' and ' + (r.games - r.wins) + (r.games - r.wins === 1 ? ' loss' : ' losses') + ', oldest to newest' : 'No games yet') +
       '">' + slots + '</div>';
     if (!r) return head + strip + '<p class="none">No ranked games since ' + esc(ctx.since) + ' yet.</p>';
-    var showDelta = s && s.games > r.games;
-    function stat(label, value, d, unit, title) {
-      var delta = showDelta && d !== null ? '<span class="delta ' + cls(d) + '">' + (d === 0 ? '0' : sgn(d) + Math.abs(d)) + unit + '</span>' : '';
-      return '<div><dt' + (title ? ' title="' + title + '"' : '') + '>' + label + '</dt><dd><span class="val">' + value + '</span>' + delta + '</dd></div>';
+    // Win rate and averages over the same games as the strip: the last 20, or all of them while there are fewer.
+    function stat(label, value, title) {
+      return '<div><dt' + (title ? ' title="' + title + '"' : '') + '>' + label + '</dt><dd><span class="val">' + value + '</span></dd></div>';
     }
     return head + strip +
       '<dl class="stats">' +
-        stat('Win rate', Math.round(r.wr) + '%', showDelta ? Math.round(r.wr - s.wr) : 0, ' pts') +
-        stat('Avg. KDA', r.kda.toFixed(2), showDelta ? Math.round((r.kda - s.kda) * 100) / 100 : 0, '', 'Kills plus assists, divided by deaths') +
-        stat('Avg. Kill part.', Math.round(r.kp) + '%', showDelta ? Math.round(r.kp - s.kp) : 0, ' pts', 'Kill participation') +
-        stat('Avg. Length', mmss(r.len), null, '') +
-      '</dl>' + (showDelta ? '<p class="gnote">Changes compare with the average since ' + esc(ctx.since) + '.</p>' : '');
+        stat('Win rate', Math.round(r.wr) + '%') +
+        stat('Avg. KDA', r.kda.toFixed(2), 'Kills plus assists, divided by deaths') +
+        stat('Avg. Kill part.', Math.round(r.kp) + '%', 'Kill participation') +
+        stat('Avg. Length', mmss(r.len)) +
+      '</dl>';
   }
 
   function gamesBlock(a, ctx) {
