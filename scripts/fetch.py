@@ -471,7 +471,9 @@ def build_account_output(account, riot_id, solo, error, history, matches_state, 
                                 k=g["k"], de=g["de"], a=g["a"], cs=g["cs"], dmg=g["dmg"], kp=g["kp"], vis=g["vis"],
                                 lp=game_lp.get(g["id"])))  # None when the game's own LP change is not known
 
-        peaks = [current, *extra_peaks] + [{"tier": p["tier"], "division": p["division"], "lp": p["lp"]} for p in ladder]
+        # The readings come first, oldest to newest, so a peak reached more than once keeps the time it was first
+        # reached ("t"); the current rank and a hand-entered peak have no time.
+        peaks = [{"tier": p["tier"], "division": p["division"], "lp": p["lp"], "t": p["t"]} for p in ladder] + [current, *extra_peaks]
         return {
             "peak": best_rank(peaks),
             "roles": roles,
