@@ -2,7 +2,7 @@ name: Update Site
 
 on:
   schedule:
-    - cron: "3-59/10 * * * *"   # every 10 minutes (:03, :13 … :53), so LP is read between games, and away from :00 and :30 when GitHub drops scheduled runs under load
+    - cron: "3-59/5 * * * *"   # every 5 minutes, GitHub's shortest schedule (:03, :08 … :58), away from :00 and :30 when GitHub drops scheduled runs under load
   workflow_dispatch:          # lets you start a run by hand from the Actions tab
 
 permissions:
@@ -68,7 +68,7 @@ jobs:
         if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v4
 
-  # Starts the next run about 10 minutes after this one, so the site keeps updating even when GitHub's scheduler
+  # Starts the next run 5 minutes after this one started, so the site keeps updating even when GitHub's scheduler
   # doesn't fire. Only one run goes at a time (see concurrency above), and a waiting run replaces any older waiting
   # one, so there is only ever one chain. To stop it, cancel the run that is in progress or disable the workflow in
   # the Actions tab.
@@ -84,5 +84,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          sleep 540
+          # Wait out the rest of the 5 minutes since this run started, less the ~20 seconds GitHub takes to start
+          # the next one. If the start time can't be read, wait 4 minutes.
+          started=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .run_started_at || true)
+          started_s=$(date -d "$started" +%s 2>/dev/null || true)
+          if [ -n "$started" ] && [ -n "$started_s" ]; then
+            wait=$(( 280 - ($(date +%s) - started_s) ))
+            if [ "$wait" -gt 280 ]; then wait=280; fi
+          else
+            wait=240
+          fi
+          echo "Run started at ${started:-unknown}; starting the next one in ${wait}s"
+          if [ "$wait" -gt 0 ]; then sleep "$wait"; fi
           gh workflow run update.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME"

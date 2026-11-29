@@ -48,9 +48,9 @@ MAX_NEW_MATCHES = int(os.environ.get("RIOT_MAX_NEW_MATCHES", "300"))
 CHUNK = 10
 # Games in each account's match history in data.json (the page shows as many as fit).
 MATCH_HISTORY = 20
-# Runs come every 10 minutes. An account's game list is only fetched when it may have changed: the win/loss count
-# moved, the account played within RECENT_PLAY seconds (Riot lists a game a few minutes after it ends), or on
-# roughly one run an hour as a safety net.
+# Runs come every 5 minutes. An account's game list is only fetched when it may have changed: the win/loss count
+# moved, the account played within RECENT_PLAY seconds (Riot lists a game a few minutes after it ends), or in one
+# 10-minute window an hour as a safety net.
 RECENT_PLAY = 3600
 # A game is matched to the LP reading that first counted it. It must have ended after the previous reading (or at
 # most LINK_BEFORE seconds before it, when Riot updated the counts late) and by the reading (plus LINK_AFTER).
