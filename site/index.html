@@ -3,290 +3,370 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="dark light">
 <title>Road to Masters</title>
 <meta name="description" content="Ranked Solo/Duo progress for six EUW accounts climbing toward Master.">
 <link rel="icon" href="img/master.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Marcellus&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
 <style>
 :root {
-  /* Concept: a leaderboard where every account carries its own climb up the ladder to Master.
-     Aegean night and marble, laurel gold as the single accent, a meander band as the one flourish. */
-  --bg: #EDF0F5;
-  --surface: #FBFCFD;
-  --ink: #14213D;
-  --muted: #586987;
-  --line: #D3DAE5;
-  --gold: #9B7418;
-  --aegean: #1F4E8C;
-  --win: #1D7A4B;
-  --win-bg: #E2F2E9;
-  --loss: #B23A3A;
-  --loss-bg: #F8E4E4;
-  --even-bg: #E7EBF2;
-  --t-iron: #6B6560;
-  --t-bronze: #A5663C;
-  --t-silver: #6E7B8C;
-  --t-gold: #A07A1C;
-  --t-platinum: #1F8C86;
-  --t-emerald: #1E8A5A;
-  --t-diamond: #3B6FD4;
-  --t-master: #8B3FB8;
-  --font-display: 'Marcellus', 'Cormorant Garamond', Georgia, serif;
-  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-data: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
-  color-scheme: light;
+  /* A dark neutral base and two colours: deep cool blue for highlights, wins and gains, coral for losses
+     and drops. Rank colours (--t-*) are the only other colours on the page.
+     --accent and --win-fill are the deep blue for fills; --accent-ink and --win are a lighter blue for text. */
+  --bg: #0A0D14;
+  --surface: #11161F;
+  --raised: #1A212D;
+  --tile: #161C27;
+  --line: #232B39;
+  --ink: #ECF0F7;
+  --muted: #8E99AD;
+  --accent: #2F62F5;
+  --accent-ink: #6F98FF;
+  --on-accent: #FFFFFF;
+  --win: #6F98FF;
+  --win-fill: #2F62F5;
+  --loss: #FF6B6B;
+  --t-iron: #9C9690;
+  --t-bronze: #C98859;
+  --t-silver: #B4BFCE;
+  --t-gold: #E2B64F;
+  --t-platinum: #3FC1B0;
+  --t-emerald: #34C77B;
+  --t-diamond: #7C9CFF;
+  --t-master: #C77DFF;
+  --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --font-body: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color-scheme: dark;
 }
-@media (prefers-color-scheme: dark) {
+@media (prefers-color-scheme: light) {
   :root {
-    --bg: #0A1325; --surface: #111D36; --ink: #E9EDF5; --muted: #94A3BD; --line: #233252;
-    --gold: #D9B45C; --aegean: #7FA9EA;
-    --win: #5CCB92; --win-bg: #0F2F20; --loss: #F28E8E; --loss-bg: #391A20; --even-bg: #18253F;
-    --t-iron: #9C9690; --t-bronze: #C98859; --t-silver: #AEB9C8; --t-gold: #D8B25A; --t-platinum: #4CC2B8;
-    --t-emerald: #3FC989; --t-diamond: #7EA6FF; --t-master: #C78AF0;
-    color-scheme: dark;
+    --bg: #F3F5F9; --surface: #FFFFFF; --raised: #FFFFFF; --tile: #F2F4F8; --line: #E1E6EE;
+    --ink: #0E1524; --muted: #5B6679;
+    --accent: #2F62F5; --accent-ink: #1D4ED8; --on-accent: #FFFFFF; --win: #1D4ED8; --win-fill: #2F62F5; --loss: #D93838;
+    --t-iron: #6B6560; --t-bronze: #A5663C; --t-silver: #6E7B8C; --t-gold: #B7871A; --t-platinum: #13897D;
+    --t-emerald: #16935A; --t-diamond: #3B5BDB; --t-master: #8E3FD1;
+    color-scheme: light;
   }
 }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--ink);
-  font: 400 16px/1.5 var(--font-body);
-  padding-block: 40px 56px;
-  padding-left: max(16px, env(safe-area-inset-left, 0px));
-  padding-right: max(16px, env(safe-area-inset-right, 0px));
-}
-a { color: var(--aegean); text-decoration: none; }
-a:hover { text-decoration: underline; }
-a:focus-visible { outline: 2px solid var(--aegean); outline-offset: 2px; border-radius: 2px; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 15px/1.5 var(--font-body); font-variant-numeric: tabular-nums; }
+a { color: var(--ink); }
+a:hover { color: var(--accent-ink); }
+button { font: inherit; color: inherit; }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+.up { color: var(--win); }
+.down { color: var(--loss); }
+.w { background: var(--win-fill); }
+.l { background: var(--loss); }
 
-.wrap { max-width: 1040px; margin-inline: auto; }
+.wrap { max-width: 1160px; margin: 0 auto; padding: 24px 32px 64px; }
 
-/* Masthead */
-.eyebrow {
-  margin: 0 0 12px;
-  font: 500 .75rem/1.4 var(--font-data);
-  letter-spacing: .14em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-h1 {
-  margin: 0;
-  font: 400 clamp(2.6rem, 8vw, 4.9rem)/1 var(--font-display);
-  letter-spacing: .01em;
-  text-wrap: balance;
-}
-.meander {
-  height: 12px;
-  margin-block: 22px 20px;
-  background: var(--gold);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12' viewBox='0 0 24 12'%3E%3Cpath d='M0 11H24M3 11V1H15V8H8V4.5H11' fill='none' stroke='black' stroke-width='1.5'/%3E%3C/svg%3E") repeat-x left center / 24px 12px;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12' viewBox='0 0 24 12'%3E%3Cpath d='M0 11H24M3 11V1H15V8H8V4.5H11' fill='none' stroke='black' stroke-width='1.5'/%3E%3C/svg%3E") repeat-x left center / 24px 12px;
-}
-.lead { margin: 0; max-width: 62ch; font-size: 1.0625rem; }
-.lead small { display: block; margin-top: 6px; font-size: .8125rem; color: var(--muted); }
+/* Top bar and period */
+.topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 12px; }
+.mark { width: 36px; height: 36px; flex: none; border-radius: 10px; background: var(--accent); display: grid; place-items: center; }
+.wordmark { font: 700 22px/1 var(--font-display); letter-spacing: .06em; text-transform: uppercase; }
+.meta { margin: 0; font-size: 13px; color: var(--muted); }
 
-/* Climb since the start: LP gained, best first */
-.race-wrap { margin-top: 28px; padding: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; display: flex; flex-direction: column; gap: 10px; }
-.race { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 32px; }
-.rrow { display: grid; grid-template-columns: 2ch minmax(0, 1fr) auto; align-items: baseline; column-gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
-.rpos { font: 400 1.125rem/1 var(--font-display); color: var(--muted); text-align: center; }
-.rrow:first-child .rpos { color: var(--gold); }
-.rname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 1.125rem/1.3 var(--font-display); }
-.rlp { font: 500 .9375rem var(--font-data); font-variant-numeric: tabular-nums; text-align: right; color: var(--muted); white-space: nowrap; }
-.rlp.up { color: var(--win); }
-.rlp.down { color: var(--loss); }
-@media (min-width: 560px) { .race { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (min-width: 900px) {
-  .race { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .race-wrap { padding: 20px 24px; }
+.period { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px 24px; padding: 40px 0 28px; }
+.period h1 { margin: 0; font: 700 64px/.95 var(--font-display); letter-spacing: .005em; text-transform: uppercase; }
+.period-sub { margin: 12px 0 0; max-width: 64ch; font-size: 16px; color: var(--muted); }
+.switch { display: inline-flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
+.switch button {
+  appearance: none; border: 0; border-radius: 9px; min-height: 44px; padding: 0 22px; cursor: pointer;
+  background: transparent; color: var(--muted);
+  font: 600 17px/1 var(--font-display); letter-spacing: .1em; text-transform: uppercase;
 }
+.switch button:hover { color: var(--ink); }
+.switch button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
 
-.legend {
-  display: flex; flex-wrap: wrap; gap: 8px 22px;
-  margin: 32px 0 14px;
-  font: 400 .75rem/1.4 var(--font-data);
-  letter-spacing: .04em;
-  color: var(--muted);
-}
-.legend span { display: inline-flex; align-items: center; gap: 8px; }
+/* Standings: one row per account, every ladder on the same scale */
+.section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; margin-bottom: 12px; }
+.section-head h2 { margin: 0; font: 700 24px/1 var(--font-display); letter-spacing: .04em; text-transform: uppercase; }
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; font-size: 12px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
 .lg-now { width: 12px; height: 12px; border-radius: 50%; border: 3px solid var(--ink); background: var(--surface); }
-.lg-peak { width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 7px solid var(--gold); }
+.lg-peak { width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 7px solid var(--ink); }
+.lg-start { width: 2px; height: 14px; background: var(--ink); opacity: .7; }
+.lg-gain { width: 14px; height: 3px; border-radius: 2px; background: var(--win-fill); }
+.lg-master { width: 20px; height: 15px; object-fit: contain; }
 
-/* Board */
-.board { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
-.state { padding: 32px 18px; text-align: center; color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 4px; }
-.card {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 4px;
+.table { border-radius: 16px; background: var(--surface); border: 1px solid var(--line); overflow: hidden; }
+.state { margin: 0; padding: 32px 20px; text-align: center; color: var(--muted); }
+.thead, .row {
+  display: grid; column-gap: 20px; align-items: center;
+  grid-template-columns: 30px 40px minmax(0, 1fr) minmax(0, 1.8fr) 168px 110px 104px;
 }
-.climb { padding: 20px 18px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.form { padding: 20px 18px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 14px; min-width: 0; container-type: inline-size; }
-@media (min-width: 900px) {
-  .card { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .form { border-top: 0; border-left: 1px solid var(--line); }
-  .climb, .form { padding: 24px; }
+.thead {
+  grid-template-areas: "pos crest name ladder rank c6 form";
+  padding: 14px 20px 12px; border-bottom: 1px solid var(--line);
+  font: 600 13px/1.2 var(--font-display); letter-spacing: .1em; text-transform: uppercase; color: var(--muted);
 }
-
-.head { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; column-gap: 14px; }
-.pos { font: 400 2rem/1 var(--font-display); color: var(--muted); min-width: 1ch; text-align: center; }
-.card.first .pos { color: var(--gold); }
-.crest { width: 64px; height: 56px; object-fit: contain; display: block; }
-.id { min-width: 0; }
-.id h2 { margin: 0; font: 400 1.5rem/1.1 var(--font-display); letter-spacing: .01em; overflow-wrap: anywhere; }
-.id .tag { margin-left: 2px; font: 400 .8rem var(--font-data); color: var(--muted); }
-.epithet { margin: 4px 0 0; font-size: .8125rem; color: var(--muted); }
-.err { margin: 0; font-size: .8125rem; color: var(--loss); }
-
-.rankline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
-.tier { font: 400 1.75rem/1.1 var(--font-display); }
-.lp { font: 500 1rem var(--font-data); font-variant-numeric: tabular-nums; }
-.gap { margin-left: auto; font: 500 .8125rem var(--font-data); font-variant-numeric: tabular-nums; color: var(--gold); }
-.meta { margin: -6px 0 0; font-size: .8125rem; color: var(--muted); }
-.meta b { font: 500 .8125rem var(--font-data); font-variant-numeric: tabular-nums; color: var(--ink); }
-.chg { padding: 1px 7px; border-radius: 4px; background: var(--even-bg); color: var(--muted); font: 500 .875rem var(--font-data); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.chg.up { background: var(--win-bg); color: var(--win); }
-.chg.down { background: var(--loss-bg); color: var(--loss); }
-
-/* The ascent track */
-.ascent {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: 12px; row-gap: 8px; align-items: center;
-  padding-top: 8px;
+.thead .c-pos { background: none; }
+.rows { list-style: none; margin: 0; padding: 0; }
+.rows li + li { border-top: 1px solid var(--line); }
+.row {
+  grid-template-areas: "pos crest name ladder rank c6 form" "pos crest name ladder gap c6 form";
+  row-gap: 2px; width: 100%; margin: 0; padding: 14px 20px; border: 0;
+  background: transparent; text-align: left; cursor: pointer;
 }
-.rail { position: relative; height: 8px; }
-.base, .fill i { background: var(--grad); }
-.base { position: absolute; inset: 0; opacity: .28; border-radius: 2px; }
-.fill {
-  position: absolute; left: 0; top: 0; bottom: 0;
-  width: calc(var(--p) * 1%);
-  overflow: hidden; border-radius: 2px 0 0 2px;
-  animation: reveal 1s cubic-bezier(.22, .8, .25, 1) both;
+.row:hover { background: var(--tile); }
+.row[aria-pressed="true"] { background: var(--tile); }
+.row:focus-visible { outline-offset: -2px; }
+.c-pos { grid-area: pos; justify-self: center; width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: var(--tile); color: var(--muted); font: 700 18px/1 var(--font-display); }
+.row[aria-pressed="true"] .c-pos { background: var(--accent); color: var(--on-accent); }
+.c-crest { grid-area: crest; width: 40px; height: 35px; object-fit: contain; display: block; }
+.c-name { grid-area: name; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.c-name b { font: 700 21px/1.1 var(--font-display); letter-spacing: .03em; text-transform: uppercase; }
+.c-name .tag { margin-left: 6px; font-size: 12px; color: var(--muted); }
+.c-name small { display: block; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+.c-ladder { grid-area: ladder; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ticks { flex: 1; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); text-align: center; font-size: 12px; letter-spacing: .04em; }
+.ticks .abbr { display: none; }
+.rail { position: relative; flex: 1; height: 8px; }
+.segs { display: flex; gap: 2px; height: 100%; }
+.segs i { flex: 1; border-radius: 2px; }
+.rail > .segs { position: absolute; inset: 0; opacity: .22; }
+.fill { position: absolute; left: 0; top: 0; bottom: 0; overflow: hidden; }
+.peak { position: absolute; bottom: 11px; margin-left: -5px; width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 7px solid var(--ink); }
+.start { position: absolute; top: -5px; margin-left: -1px; width: 2px; height: 18px; border-radius: 1px; background: var(--ink); opacity: .7; }
+.gain { position: absolute; top: 12px; height: 3px; border-radius: 2px; background: var(--win-fill); }
+.now { position: absolute; top: 50%; z-index: 2; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--surface); border: 4px solid var(--tier); }
+.summit { width: 22px; height: 17px; object-fit: contain; flex: none; display: block; }
+.c-rank { grid-area: rank; align-self: end; white-space: nowrap; }
+.c-rank b { font: 600 20px/1.15 var(--font-display); letter-spacing: .02em; }
+.c-rank span { margin-left: 6px; font-size: 13px; font-weight: 600; }
+.c-gap { grid-area: gap; align-self: start; white-space: nowrap; font-size: 12px; font-weight: 600; color: var(--muted); }
+.c-mob { display: none; }
+.c-six { grid-area: c6; }
+.c-six b { display: block; font: 700 21px/1.1 var(--font-display); }
+.c-six small { display: block; font-size: 12px; color: var(--muted); }
+.c-form { grid-area: form; display: flex; gap: 3px; }
+.c-form i { width: 7px; height: 18px; border-radius: 2px; }
+
+/* Player panel */
+.player { margin-top: 32px; }
+.card { min-width: 0; padding: 20px 24px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
+.card h3 { margin: 0; font: 700 19px/1.2 var(--font-display); letter-spacing: .06em; text-transform: uppercase; }
+.card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 8px 16px; margin-bottom: 16px; }
+.card-head.tight { align-items: baseline; margin-bottom: 12px; }
+.note { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+.label { font: 600 13px/1.2 var(--font-display); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.none { margin: 0; font-size: 14px; color: var(--muted); }
+
+.p-head { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; }
+.p-crest { width: 80px; height: 70px; object-fit: contain; display: block; }
+.p-id { flex: 1 1 280px; min-width: 0; }
+.p-pos { margin: 0; font: 600 14px/1.2 var(--font-display); letter-spacing: .14em; text-transform: uppercase; color: var(--accent-ink); }
+.p-id h2 { margin: 4px 0 0; font: 700 50px/1 var(--font-display); letter-spacing: .01em; text-transform: uppercase; overflow-wrap: anywhere; }
+.p-id h2 .tag { margin-left: 10px; font: 500 16px var(--font-body); letter-spacing: 0; text-transform: none; color: var(--muted); }
+.p-roles { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+.err { margin: 6px 0 0; font-size: 13px; color: var(--loss); }
+.p-rank { text-align: right; }
+.p-rank p { margin: 0; }
+.p-rank b { font: 700 38px/1 var(--font-display); letter-spacing: .01em; }
+.p-rank span { margin-left: 10px; font-size: 18px; font-weight: 600; }
+.p-rank .p-tm { margin-top: 8px; font-size: 13px; font-weight: 600; color: var(--accent-ink); }
+.ext { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--line); font-size: 14px; font-weight: 600; text-decoration: none; }
+.ext:hover { border-color: var(--accent-ink); }
+
+.grid2 { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; }
+.net { margin-left: auto; text-align: right; }
+.net b { display: block; font: 700 38px/1 var(--font-display); }
+.net small { display: block; margin-top: 4px; font-size: 12px; color: var(--muted); }
+
+/* Graphs: drawn in a 720 by 280 box that scales with the card; labels and dots stay HTML so they keep their size */
+.chart { position: relative; width: 100%; aspect-ratio: 720 / 280; touch-action: pan-y; }
+.chart svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.chart .grid { fill: none; stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.chart .zero { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
+.chart .tline { fill: none; stroke-width: 1; stroke-dasharray: 4 3; stroke-opacity: .7; vector-effect: non-scaling-stroke; }
+.chart .area-up { fill: var(--win-fill); fill-opacity: .24; }
+.chart .area-down { fill: var(--loss); fill-opacity: .18; }
+.chart .line { fill: none; stroke: var(--ink); stroke-width: 2.25; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.chart .line.est { stroke-dasharray: 5 4; }
+.chart .yl, .chart .xl { position: absolute; font-size: 11px; line-height: 1; color: var(--muted); white-space: nowrap; }
+.chart .yl { right: 95.3%; transform: translateY(-50%); }
+.chart .xl { top: 96%; transform: translate(-50%, -50%); }
+.chart .xl.first { transform: translate(0, -50%); }
+.chart .xl.last { transform: translate(-100%, -50%); }
+.chart .tl { position: absolute; right: 1.7%; transform: translateY(-125%); font: 600 11px/1 var(--font-display); letter-spacing: .1em; text-transform: uppercase; }
+.chart .dot { position: absolute; z-index: 2; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--accent-ink); border: 2px solid var(--surface); }
+.chart .mk { position: absolute; z-index: 1; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; border: 1.5px solid var(--surface); }
+.chart .mk.m, .chart .mk.sq { background: var(--muted); }
+.chart .mk.sq { border-radius: 2px; }
+.chart .mk.start { width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; background: var(--surface); border: 2.5px solid var(--tier); }
+.chart .guide { position: absolute; top: 5.7%; bottom: 10.7%; width: 0; border-left: 1px dashed var(--muted); visibility: hidden; }
+.chart .tip { position: absolute; top: 0; z-index: 3; padding: 5px 9px; border-radius: 6px; background: var(--raised); border: 1px solid var(--line); font-size: 12px; font-weight: 600; white-space: nowrap; visibility: hidden; transform: translateX(-50%); }
+.chart .tip small { display: block; font-weight: 500; color: var(--muted); }
+.chart .hover { visibility: hidden; }
+.chart.on .guide, .chart.on .tip, .chart.on .hover { visibility: visible; }
+
+.pips { display: flex; gap: 3px; margin-bottom: 14px; }
+.pips i { flex: 1; height: 22px; border-radius: 3px; }
+.cmp { display: grid; font-size: 14px; }
+.cmp > span { padding: 9px 0; border-top: 1px solid var(--line); }
+.cmp > .h { padding: 0 0 6px 20px; border-top: 0; text-align: right; }
+.cmp .k { color: var(--muted); }
+.cmp .v { padding-left: 20px; text-align: right; font-weight: 600; }
+.cmp .wide { grid-column: span 2; }
+.foot { margin: 10px 0 0; font-size: 12px; color: var(--muted); }
+
+.games { list-style: none; margin: 0; padding: 0; }
+.game { display: grid; grid-template-columns: 40px minmax(0, 1.1fr) 76px minmax(0, 2fr); align-items: center; column-gap: 16px; padding: 12px 0; }
+.games li + li { border-top: 1px solid var(--line); }
+.games li:first-child { padding-top: 4px; }
+.g-name { min-width: 0; }
+.g-name b, .g-name small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.g-name b { font-size: 15px; font-weight: 600; }
+.g-name small { font-size: 12px; color: var(--muted); }
+.g-res { font: 700 17px/1 var(--font-display); letter-spacing: .06em; text-transform: uppercase; }
+.g-res small { display: block; margin-top: 4px; font: 600 12px/1 var(--font-body); letter-spacing: 0; text-transform: none; }
+.g-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.g-stats b, .g-stats small { display: block; white-space: nowrap; }
+.g-stats b { font-size: 14px; font-weight: 600; }
+.g-stats small { font-size: 11px; color: var(--muted); }
+
+.champ { position: relative; flex: none; width: 36px; height: 36px; border-radius: 8px; overflow: hidden; display: grid; place-items: center; background: var(--tile); color: var(--muted); font: 700 14px/1 var(--font-display); }
+.champ img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.champ img.broken { display: none; }
+.game .champ { width: 40px; height: 40px; border-radius: 10px; }
+.chips { list-style: none; margin: 0 0 14px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 8px; padding: 3px 10px 3px 3px; border-radius: 8px; background: var(--tile); font-size: 13px; font-weight: 600; }
+.chip .champ { width: 26px; height: 26px; border-radius: 6px; font-size: 11px; background: var(--raised); }
+.picks { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 10px; }
+.pick { display: flex; align-items: center; gap: 12px; font-size: 14px; }
+.pick .pn { flex: 1; min-width: 0; font-weight: 600; }
+.pick .pn small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
+.pick .rec { font-size: 13px; font-weight: 600; }
+.row-split { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 10px; }
+.row-split b { font-size: 13px; font-weight: 600; }
+
+/* About the data */
+.about { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line); display: grid; gap: 10px; font-size: 13px; color: var(--muted); }
+.about h2 { margin: 0; font: 700 17px/1.2 var(--font-display); letter-spacing: .08em; text-transform: uppercase; color: var(--ink); }
+.about ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; max-width: 86ch; }
+.about p { margin: 0; max-width: 86ch; font-size: 12px; }
+
+@media (max-width: 1099px) {
+  .thead, .row { grid-template-columns: 30px 40px minmax(0, 1fr) minmax(0, 1.6fr) 160px 104px; }
+  .thead { grid-template-areas: "pos crest name ladder rank c6"; }
+  .row { grid-template-areas: "pos crest name ladder rank c6" "pos crest name ladder gap c6"; }
+  .c-form { display: none; }
 }
-.fill i { display: block; height: 100%; width: calc(100% / var(--p) * 100); }
-.rail::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: repeating-linear-gradient(to right, transparent 0 calc(var(--seg) - 2px), var(--surface) calc(var(--seg) - 2px) var(--seg));
+@media (max-width: 899px) {
+  .grid2 { grid-template-columns: minmax(0, 1fr); }
+  .ticks .full { display: none; }
+  .ticks .abbr { display: inline; }
 }
-.now {
-  position: absolute; top: 50%; left: calc(var(--p) * 1%);
-  width: 18px; height: 18px; margin: -9px 0 0 -9px;
-  border-radius: 50%;
-  background: var(--surface);
-  border: 4px solid var(--tier);
-  z-index: 2;
-  animation: travel 1s cubic-bezier(.22, .8, .25, 1) both;
+@media (max-width: 759px) {
+  .wrap { padding: 18px 16px 40px; }
+  .topbar { flex-wrap: nowrap; gap: 10px; padding-bottom: 14px; }
+  .mark { width: 32px; height: 32px; border-radius: 9px; }
+  .wordmark { flex: 1; font-size: 19px; }
+  .meta { font-size: 11px; text-align: right; }
+  .meta .long { display: none; }
+  .period { padding: 24px 0 20px; }
+  .period h1 { font-size: 44px; }
+  .period-sub { font-size: 14px; }
+  .switch { display: flex; width: 100%; }
+  .switch button { flex: 1; font-size: 16px; padding: 0 12px; }
+  .legend { display: none; }
+  .thead { display: none; }
+  .row {
+    grid-template-columns: 24px 34px minmax(0, 1fr) auto;
+    grid-template-areas: "pos crest name rank" "pos crest ladder mob";
+    column-gap: 10px; row-gap: 6px; padding: 12px 14px;
+  }
+  .c-pos { width: 24px; height: 24px; border-radius: 7px; font-size: 15px; }
+  .c-crest { width: 34px; height: 30px; }
+  .c-name { align-self: end; }
+  .c-name b { font-size: 18px; }
+  .c-name small, .c-gap, .c-six { display: none; }
+  .c-rank { justify-self: end; }
+  .c-rank b { font-size: 17px; }
+  .c-rank span { margin-left: 5px; font-size: 12px; }
+  .c-ladder { align-self: start; padding-top: 5px; gap: 6px; }
+  .rail { height: 7px; }
+  .summit { width: 18px; height: 14px; }
+  .c-mob { display: block; grid-area: mob; align-self: start; justify-self: end; white-space: nowrap; font-size: 12px; font-weight: 600; color: var(--muted); }
+  .c-mob.up { color: var(--win); }
+  .c-mob.down { color: var(--loss); }
+  .player { margin-top: 24px; }
+  .card { padding: 16px; border-radius: 14px; }
+  .card h3 { font-size: 17px; }
+  .p-crest { width: 60px; height: 52px; }
+  .p-id h2 { font-size: 36px; }
+  .p-id h2 .tag { margin-left: 6px; font-size: 13px; }
+  .p-rank { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; padding-top: 12px; border-top: 1px solid var(--line); text-align: left; }
+  .p-rank b { font-size: 28px; }
+  .p-rank span { font-size: 15px; }
+  .p-rank .p-tm { margin-top: 0; }
+  .grid2 { gap: 12px; margin-top: 12px; }
+  .net b { font-size: 30px; }
+  .chart .yl, .chart .xl, .chart .tl { font-size: 10px; }
+  .chart .mk { width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; }
+  .pips { gap: 2px; }
+  .pips i { height: 18px; }
+  .game { grid-template-columns: 36px minmax(0, 1fr) auto; grid-template-areas: "ini name res" "stats stats stats"; gap: 8px 10px; }
+  .game .champ { grid-area: ini; width: 36px; height: 36px; }
+  .g-name { grid-area: name; }
+  .g-res { grid-area: res; font-size: 15px; text-align: right; }
+  .g-stats { grid-area: stats; gap: 8px; }
+  .g-stats b { font-size: 13px; }
+  .g-stats small { font-size: 10px; }
 }
-.peak {
-  position: absolute; bottom: calc(100% + 4px); left: calc(var(--pk) * 1%);
-  width: 0; height: 0; margin-left: -5px;
-  border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 7px solid var(--gold);
-  z-index: 1;
-}
-.summit { grid-column: 2; grid-row: 1; width: 40px; height: 30px; object-fit: contain; display: block; }
-.ticks {
-  grid-column: 1; grid-row: 2;
-  display: grid; grid-template-columns: repeat(var(--n), 1fr);
-  font: 500 .625rem/1 var(--font-data); letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
-}
-.summit-label {
-  grid-column: 2; grid-row: 2; justify-self: center;
-  font: 500 .625rem/1 var(--font-data); letter-spacing: .08em; text-transform: uppercase; color: var(--t-master);
-}
-.abbr { display: none; }
-@media (max-width: 640px) { .full { display: none; } .abbr { display: inline; } }
-@keyframes reveal { from { width: 0; } }
-@keyframes travel { from { left: 0; } }
-
-/* Section headings */
-h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
-.sec { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.sec small { font-size: .75rem; color: var(--muted); }
-.divided { padding-top: 14px; border-top: 1px solid var(--line); }
-.none { margin: 0; font-size: .8125rem; color: var(--muted); }
-.gnote { margin: -6px 0 0; font-size: .75rem; color: var(--muted); }
-
-/* Recent form: 20 slots, filled oldest to newest as games are played */
-.pips { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 3px; }
-.pip { height: 14px; border-radius: 2px; background: var(--even-bg); }
-.pip.w { background: var(--win); }
-.pip.l { background: var(--loss); }
-.stats { margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 10px; }
-/* Two by two where four "Avg." labels would not fit side by side */
-@container (max-width: 399px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.stats div { min-width: 0; }
-.stats dt { font-size: .75rem; color: var(--muted); }
-.stats dd { margin: 2px 0 0; }
-.val { display: block; font: 500 1.25rem/1.2 var(--font-data); font-variant-numeric: tabular-nums; }
-.delta { display: block; font: 400 .75rem/1.4 var(--font-data); font-variant-numeric: tabular-nums; color: var(--muted); }
-.delta.up { color: var(--win); }
-.delta.down { color: var(--loss); }
-
-/* Champion icons */
-.champ { width: 36px; height: 36px; border-radius: 4px; border: 1px solid var(--line); background: var(--even-bg); object-fit: cover; flex: none; display: block; }
-.champ.broken { visibility: hidden; }
-
-/* Last three games */
-.games { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.game { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); }
-.game:first-child { border-top: 0; padding-top: 0; }
-.gmain { min-width: 0; flex: 1; }
-.gtop { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: .875rem; }
-.res { font: 500 .75rem var(--font-data); text-transform: uppercase; letter-spacing: .08em; }
-.res.win { color: var(--win); }
-.res.loss { color: var(--loss); }
-.glp { font: 500 .75rem var(--font-data); font-variant-numeric: tabular-nums; color: var(--muted); }
-.glp.up { color: var(--win); }
-.glp.down { color: var(--loss); }
-.ago { margin-left: auto; font-size: .75rem; color: var(--muted); }
-.gline { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 4px; font: 400 .75rem/1.5 var(--font-data); font-variant-numeric: tabular-nums; }
-.gline i { font-style: normal; color: var(--muted); margin-right: 4px; letter-spacing: .04em; }
-.gline em { font-style: normal; color: var(--muted); }
-
-/* Most played */
-.picks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.pick { display: flex; align-items: center; gap: 12px; font-size: .875rem; }
-.pn { flex: 1; min-width: 0; }
-.pn small { display: block; font: 400 .75rem var(--font-data); color: var(--muted); }
-.rec { font: 500 .8125rem var(--font-data); font-variant-numeric: tabular-nums; }
-.foot { margin: auto 0 0; padding-top: 4px; font-size: .75rem; color: var(--muted); }
-
-.note { margin: 32px 0 0; max-width: 78ch; font-size: .75rem; color: var(--muted); }
-.note p { margin: 0; }
-
-@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 </head>
 <body>
-<main class="wrap">
-  <header>
-    <p class="eyebrow">EUW &middot; Ranked Solo/Duo</p>
-    <h1>Road to Masters</h1>
-    <div class="meander" aria-hidden="true"></div>
-    <p class="lead" id="lead">Loading ranks&hellip;</p>
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <span class="mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 20 9 9.5l4 6 3-4.5 5.5 9"/><path d="M9 9.5V3.5l4 1.6-4 1.6"/></svg></span>
+      <span class="wordmark">Road to Masters</span>
+    </div>
+    <p class="meta" id="meta">EUW &middot; Ranked Solo/Duo</p>
   </header>
 
-  <section class="race-wrap" id="race" aria-label="LP gained since the start" hidden></section>
+  <section class="period" aria-labelledby="period-title">
+    <div>
+      <h1 id="period-title">Challenge</h1>
+      <p class="period-sub" id="period-sub">Loading ranks&hellip;</p>
+    </div>
+    <div class="switch" role="group" aria-label="Period">
+      <button type="button" data-mode="challenge" aria-pressed="true">Challenge</button>
+      <button type="button" data-mode="season" aria-pressed="false">Season</button>
+    </div>
+  </section>
 
-  <div class="legend" aria-hidden="true">
-    <span><i class="lg-now"></i>Current rank</span>
-    <span><i class="lg-peak"></i>Peak</span>
-  </div>
+  <main>
+    <section aria-labelledby="standings-title">
+      <div class="section-head">
+        <h2 id="standings-title">Standings</h2>
+        <div class="legend" id="legend" aria-hidden="true"></div>
+      </div>
+      <div class="table" id="standings"><p class="state">Loading&hellip;</p></div>
+    </section>
 
-  <ol class="board" id="board"><li class="state">Loading&hellip;</li></ol>
+    <section class="player" id="player" aria-labelledby="player-title" aria-live="polite" hidden></section>
+  </main>
 
-  <div class="note">
-    <p>Data comes from the Riot Games API and refreshes every 30 minutes. Champion and rank icons are served by Riot’s Data Dragon. Road to Masters isn’t endorsed by Riot Games and doesn’t reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p>
-  </div>
-</main>
+  <footer class="about">
+    <h2>About the data</h2>
+    <ul>
+      <li>Ranked Solo/Duo on EUW only. Data comes from the Riot Games API and refreshes every 10 minutes. LP to Master counts 100 LP per division, and every ladder in the standings uses the same scale, from the lowest tier on the board up to Master.</li>
+      <li>The challenge view only counts games played since the challenge started. LP since the start counts from each player&rsquo;s rank at that moment. LP readings began after the challenge started, so where a starting rank wasn&rsquo;t written down it is worked back from the first reading and the games played before it, at about 20 LP a game, and marked &asymp;.</li>
+      <li>Riot does not provide LP history or LP per game, so LP is read every 10 minutes: when one game was played between two readings, the change is that game&rsquo;s own; when several were, only their combined change is known, and the LP graph draws that stretch dashed.</li>
+      <li>The season graph shows wins minus losses, one point per day played. Champion icons come from Riot&rsquo;s Data Dragon.</li>
+    </ul>
+    <p>Road to Masters isn&rsquo;t endorsed by Riot Games and doesn&rsquo;t reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p>
+  </footer>
+</div>
 
 <script>
 (function () {
@@ -299,7 +379,6 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
   var SHORT3 = { IRON: 'Irn', BRONZE: 'Brz', SILVER: 'Sil', GOLD: 'Gld', PLATINUM: 'Plt', EMERALD: 'Emr', DIAMOND: 'Dia' };
   var MASTER = 2800;
   var MINUS = '−';
-  var SLOTS = 20; // games in the recent form strip
 
   /* ---------- small helpers ---------- */
 
@@ -314,228 +393,606 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
     if (!isLadder(tier)) return MASTER + lp;
     return BASE[tier] + (DIV[division] || 0) + lp;
   }
+  function lpOf(r) { return absLp(r.tier, r.division, r.lp); }
   function rankText(r) {
     if (!r) return 'Unranked';
-    return isLadder(r.tier) ? NAMES[r.tier] + ' ' + r.division : NAMES[r.tier] || r.tier;
+    return isLadder(r.tier) ? NAMES[r.tier] + ' ' + r.division : (NAMES[r.tier] || r.tier);
   }
   function tierKey(tier) { return isLadder(tier) ? tier.toLowerCase() : 'master'; }
+  /* The tier a ladder position is in, for colouring: iron to diamond, then master for everything above. */
+  function tierAt(v) { return v >= MASTER ? 'master' : TIERS[Math.max(0, Math.floor(v / 400))].toLowerCase(); }
+  function sgn(n) { return n > 0 ? '+' : (n < 0 ? MINUS : '±'); }
+  function signCls(n) { return n > 0 ? 'up' : (n < 0 ? 'down' : ''); }
+  function lpText(n) { return sgn(n) + fmt(Math.abs(n)) + ' LP'; }
+  function toMaster(r) {
+    if (!r) return '';
+    var v = lpOf(r);
+    return v < MASTER ? fmt(MASTER - v) + ' LP to Master' : 'Master reached';
+  }
   function mmss(s) { s = Math.round(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
-  function sgn(n) { return n > 0 ? '+' : (n < 0 ? MINUS : ''); }
-  function cls(n) { return n > 0 ? 'up' : (n < 0 ? 'down' : ''); }
   function kfmt(n) { return n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n); }
-  function plural(n, word) { return fmt(n) + ' ' + word + (n === 1 ? '' : 's'); }
+  function r1(v) { return Math.round(v * 10) / 10; }
+  function pct(v, total) { return (v / total * 100).toFixed(2); }
   function ago(sec, now) {
     var d = Math.max(0, Math.round(now / 1000 - sec));
     if (d < 3600) return Math.max(1, Math.round(d / 60)) + ' min ago';
     if (d < 86400) return Math.round(d / 3600) + ' h ago';
     if (d < 86400 * 14) return Math.round(d / 86400) + ' d ago';
-    return new Date(sec * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+    return dateLabel(sec * 1000);
   }
   function dateLabel(ms) { return new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); }
-  function lpText(n) { return (n === 0 ? '±0' : sgn(n) + fmt(Math.abs(n))) + ' LP'; }
+  function dateTimeLabel(ms) { return new Date(ms).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }
+  function initials(name) {
+    var p = String(name || '').replace(/['.&]/g, ' ').split(/\s+/).filter(Boolean);
+    return p.length > 1 ? p[0][0] + p[1][0] : String(name || '?').slice(0, 2);
+  }
+  function numberWord(n) { return ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n] || String(n); }
+  function viewOf(a, mode) { return (a.views && a.views[mode]) || {}; }
+  function lost(s) { return s.games - s.wins; }
+  function record(s) { return s ? s.wins + 'W ' + lost(s) + 'L' : 'No games yet'; }
+  /* A start rank that was worked out rather than written down is marked "≈" wherever LP since the start shows. */
+  function approx(st) { return st && st.estimated ? '≈ ' : ''; }
 
-  /* ---------- track ---------- */
+  /* One link-safe id per account, from its Riot ID, so a selection survives a refresh of the data. */
+  function anchors(accounts) {
+    var seen = {};
+    return accounts.map(function (a, i) {
+      var id = String(a.gameName + '-' + a.tagLine).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'account';
+      if (seen[id]) id += '-' + (i + 1);
+      seen[id] = true;
+      return id;
+    });
+  }
+
+  /* ---------- the ladder: one scale from the lowest tier on the board up to Master ---------- */
 
   function trackFloor(accounts) {
     var lo = MASTER;
     accounts.forEach(function (a) {
-      [a.rank, a.peak].forEach(function (r) {
+      var s = viewOf(a, 'season'), c = viewOf(a, 'challenge');
+      [a.rank, s.peak, c.peak, c.start].forEach(function (r) {
         if (r && isLadder(r.tier)) lo = Math.min(lo, BASE[r.tier]);
       });
     });
     return lo === MASTER ? 800 : lo;
   }
-  function gradient(floor) {
-    var n = (MASTER - floor) / 400, stops = [];
-    for (var i = 0; i < n; i++) {
-      var t = TIERS[floor / 400 + i].toLowerCase();
-      stops.push('var(--t-' + t + ') ' + (i * 100 / n) + '% ' + ((i + 1) * 100 / n) + '%');
-    }
-    return 'linear-gradient(to right,' + stops.join(',') + ')';
-  }
-  function ticks(floor) {
-    var n = (MASTER - floor) / 400, out = '';
-    for (var i = 0; i < n; i++) {
-      var t = TIERS[floor / 400 + i];
-      out += '<span><span class="full">' + NAMES[t] + '</span><span class="abbr">' + SHORT3[t] + '</span></span>';
-    }
-    return out;
-  }
-  function track(a, ctx) {
+
+  function ladder(a, v, ctx) {
     var r = a.rank;
     if (!r) return '';
-    var v = absLp(r.tier, r.division, r.lp);
-    var pv = a.peak ? absLp(a.peak.tier, a.peak.division, a.peak.lp) : v;
     var span = MASTER - ctx.floor;
     function pos(x) { return Math.max(0, Math.min(100, (x - ctx.floor) / span * 100)); }
-    var label = a.gameName + ': ' + rankText(r) + ', ' + r.lp + ' LP.' +
-      (a.peak ? ' Peak ' + rankText(a.peak) + ', ' + a.peak.lp + ' LP.' : '') +
-      (v < MASTER ? ' ' + fmt(MASTER - v) + ' LP below Master.' : ' Master reached.');
-    return '<div class="ascent" role="img" aria-label="' + esc(label) + '" style="--p:' + pos(v).toFixed(2) + ';--pk:' + pos(pv).toFixed(2) +
-      ';--n:' + ctx.n + ';--seg:' + (100 / ctx.n) + '%;--grad:' + ctx.grad + '">' +
-      '<div class="rail"><div class="base"></div><div class="fill"><i></i></div>' +
-      (a.peak ? '<span class="peak" title="Peak: ' + esc(rankText(a.peak)) + ' ' + a.peak.lp + ' LP"></span>' : '') +
-      '<span class="now"></span></div>' +
-      '<img class="summit" src="img/master.png" alt="" width="40" height="30">' +
-      '<div class="ticks">' + ticks(ctx.floor) + '</div><span class="summit-label">Master</span></div>';
-  }
-
-  /* ---------- champion icons ---------- */
-
-  function champ(ctx, c, withAlt, size) {
-    if (!ctx.ver || !c.champ) return '<span class="champ" aria-hidden="true"></span>';
-    return '<img class="champ" src="https://ddragon.leagueoflegends.com/cdn/' + encodeURIComponent(ctx.ver) + '/img/champion/' +
-      encodeURIComponent(c.champ) + '.png" alt="' + (withAlt ? esc(c.name) : '') + '" title="' + esc(c.name) + '" width="' + (size || 36) +
-      '" height="' + (size || 36) + '" loading="lazy">';
-  }
-
-  /* ---------- card pieces ---------- */
-
-  /* The last 20 games since the start, oldest to newest, in 20 fixed slots. Until 20 games have been played the
-     remaining slots stay empty, so the strip fills up as games are played. */
-  function formBlock(a, ctx) {
-    var r = a.recent20, s = a.overall, games = a.last20 || [], slots = '';
-    for (var i = 0; i < SLOTS; i++) {
-      var g = games[i];
-      slots += g ? '<i class="pip ' + (g.win ? 'w' : 'l') + '" title="' + (g.win ? 'Win' : 'Loss') + ' · ' + esc(g.name) + ' · ' + g.k + '/' + g.de + '/' + g.a + '"></i>'
-        : '<i class="pip"></i>';
+    var p = pos(lpOf(r));
+    var label = a.gameName + ': ' + rankText(r) + ', ' + r.lp + ' LP. ' + toMaster(r) + '.';
+    var marks = '';
+    if (ctx.mode === 'season' && v.peak) {
+      marks += '<span class="peak" style="left:' + pos(lpOf(v.peak)).toFixed(2) + '%" title="Season peak: ' + esc(rankText(v.peak)) + ', ' + v.peak.lp + ' LP"></span>';
+      label += ' Season peak ' + rankText(v.peak) + ', ' + v.peak.lp + ' LP.';
     }
-    var head = '<div class="sec"><h3>Recent form</h3><small>' + (r ? 'Last ' + plural(r.games, 'ranked game') : 'No games yet') + '</small></div>';
-    var strip = '<div class="pips" role="img" aria-label="' +
-      (r ? plural(r.wins, 'win') + ' and ' + (r.games - r.wins) + (r.games - r.wins === 1 ? ' loss' : ' losses') + ', oldest to newest' : 'No games yet') +
-      '">' + slots + '</div>';
-    if (!r) return head + strip + '<p class="none">No ranked games since ' + esc(ctx.since) + ' yet.</p>';
-    var showDelta = s && s.games > r.games;
-    function stat(label, value, d, unit, title) {
-      var delta = showDelta && d !== null ? '<span class="delta ' + cls(d) + '">' + (d === 0 ? '0' : sgn(d) + Math.abs(d)) + unit + '</span>' : '';
-      return '<div><dt' + (title ? ' title="' + title + '"' : '') + '>' + label + '</dt><dd><span class="val">' + value + '</span>' + delta + '</dd></div>';
+    if (ctx.mode === 'challenge' && v.start) {
+      var ps = pos(lpOf(v.start));
+      marks += '<span class="start" style="left:' + ps.toFixed(2) + '%" title="At the start' + (v.start.estimated ? ' (estimated)' : '') + ': ' + esc(rankText(v.start)) + ', ' + v.start.lp + ' LP"></span>';
+      if (v.lpChange > 0) marks += '<span class="gain" style="left:' + ps.toFixed(2) + '%;width:' + Math.max(0.8, p - ps).toFixed(2) + '%"></span>';
+      label += ' At the start ' + rankText(v.start) + ', ' + v.start.lp + ' LP.';
     }
-    return head + strip +
-      '<dl class="stats">' +
-        stat('Win rate', Math.round(r.wr) + '%', showDelta ? Math.round(r.wr - s.wr) : 0, ' pts') +
-        stat('Avg. KDA', r.kda.toFixed(2), showDelta ? Math.round((r.kda - s.kda) * 100) / 100 : 0, '', 'Kills plus assists, divided by deaths') +
-        stat('Avg. Kill part.', Math.round(r.kp) + '%', showDelta ? Math.round(r.kp - s.kp) : 0, ' pts', 'Kill participation') +
-        stat('Avg. Length', mmss(r.len), null, '') +
-      '</dl>' + (showDelta ? '<p class="gnote">Changes compare with the average since ' + esc(ctx.since) + '.</p>' : '');
+    return '<span class="rail" role="img" aria-label="' + esc(label) + '">' +
+      '<span class="segs">' + ctx.segs + '</span>' +
+      '<span class="fill" style="width:' + p.toFixed(2) + '%"><span class="segs" style="width:' + (p > 0 ? 10000 / p : 0).toFixed(2) + '%">' + ctx.segs + '</span></span>' +
+      marks +
+      '<span class="now" style="left:' + p.toFixed(2) + '%;--tier:var(--t-' + tierKey(r.tier) + ')"></span></span>' +
+      '<img class="summit" src="img/master.png" alt="" width="22" height="17">';
   }
 
-  function gamesBlock(a, ctx) {
-    var rows = (a.last3 || []).map(function (g) {
-      var kda = g.de === 0 ? 'Perfect' : ((g.k + g.a) / g.de).toFixed(2);
-      var csm = g.dur ? (g.cs / (g.dur / 60)).toFixed(1) : '0.0';
-      return '<li class="game">' + champ(ctx, g, false) +
-        '<div class="gmain"><div class="gtop"><b class="res ' + (g.win ? 'win' : 'loss') + '">' + (g.win ? 'Victory' : 'Defeat') + '</b>' +
-        (g.lp != null ? '<span class="glp ' + cls(g.lp) + '">' + lpText(g.lp) + '</span>' : '') +
-        '<span>' + esc(g.name) + (g.role ? ' · ' + esc(g.role) : '') + '</span><span class="ago">' + mmss(g.dur) + ' · ' + ago(g.t, ctx.now) + '</span></div>' +
-        '<div class="gline"><span><i>KDA</i>' + g.k + '/' + g.de + '/' + g.a + ' <em>' + kda + '</em></span>' +
-        '<span><i>CS</i>' + g.cs + ' <em>' + csm + '/m</em></span><span><i>DMG</i>' + kfmt(g.dmg) + '</span>' +
-        '<span><i>KP</i>' + g.kp + '%</span><span><i>VIS</i>' + g.vis + '</span></div></div></li>';
+  /* ---------- standings ---------- */
+
+  function standings(accounts, ids, ctx, selected) {
+    var chal = ctx.mode === 'challenge';
+    var head = '<div class="thead" aria-hidden="true"><span class="c-pos">#</span><span></span><span>Account</span>' +
+      '<span class="c-ladder"><span class="ticks" style="--n:' + ctx.n + '">' + ctx.ticks + '</span><span style="width:22px"></span></span>' +
+      '<span>Rank</span><span>' + (chal ? 'Since start' : 'Win rate') + '</span><span class="c-form">Last 10</span></div>';
+    var rows = accounts.map(function (a, i) {
+      var r = a.rank, v = viewOf(a, ctx.mode), s = v.overall;
+      var key = r ? tierKey(r.tier) : 'silver';
+      var six, mob, mobCls = '';
+      if (chal) {
+        var change = v.lpChange;
+        var from = v.start ? 'Counted from ' + (v.start.estimated ? 'an estimated ' : '') + rankText(v.start) + ' ' + v.start.lp + ' LP' + (v.start.exact ? '' : ', the first LP reading after the start') : '';
+        six = '<b class="' + (change != null ? signCls(change) : '') + '"' + (from ? ' title="' + esc(from) + '"' : '') + '>' + (change != null ? approx(v.start) + lpText(change) : '&ndash;') + '</b><small>' + record(s) + '</small>';
+        mob = (change != null ? approx(v.start) + lpText(change) + ' &middot; ' : '') + record(s);
+        mobCls = change != null ? signCls(change) : '';
+      } else {
+        var games = r ? r.wins + r.losses : 0;
+        six = games ? '<b>' + Math.round(100 * r.wins / games) + '%</b><small>' + r.wins + 'W ' + r.losses + 'L</small>' : '<b>&ndash;</b><small>No games yet</small>';
+        mob = toMaster(r);
+      }
+      var form = (v.last20 || []).slice(-10).map(function (g) { return '<i class="' + (g.win ? 'w' : 'l') + '"></i>'; }).join('');
+      var roles = (v.roles || []).join(' / ');
+      return '<li><button type="button" class="row" data-id="' + ids[i] + '" aria-controls="player" aria-pressed="' + (ids[i] === selected) + '">' +
+        '<span class="c-pos">' + (i + 1) + '</span>' +
+        (r ? '<img class="c-crest" src="img/' + key + '.png" alt="" width="40" height="35">' : '<span class="c-crest"></span>') +
+        '<span class="c-name"><b>' + esc(a.gameName) + '</b><span class="tag">#' + esc(a.tagLine) + '</span><small>' + esc(a.epithet || roles) + '</small></span>' +
+        '<span class="c-ladder">' + ladder(a, v, ctx) + '</span>' +
+        '<span class="c-rank"><b>' + esc(rankText(r)) + '</b>' + (r ? '<span>' + r.lp + ' LP</span>' : '') + '</span>' +
+        '<span class="c-gap">' + toMaster(r) + '</span>' +
+        '<span class="c-six">' + six + '</span>' +
+        '<span class="c-form" role="img" aria-label="Last ' + (v.last20 || []).slice(-10).length + ' games, oldest first">' + form + '</span>' +
+        '<span class="c-mob ' + mobCls + '">' + mob + '</span>' +
+        '</button></li>';
     }).join('');
-    return rows ? '<div class="divided"><div class="sec"><h3>Last 3 ranked games</h3></div></div><ul class="games">' + rows + '</ul>' : '';
+    return head + '<ol class="rows">' + rows + '</ol>';
   }
 
-  function playedBlock(a, ctx) {
-    var rows = (a.mostPlayed || []).map(function (c) {
-      var games = c.w + c.l;
-      return '<li class="pick">' + champ(ctx, c, false) + '<div class="pn">' + esc(c.name) + '<small>' + plural(games, 'game') + ' &middot; ' +
-        Math.round(100 * c.w / games) + '% win rate</small></div><span class="rec">' + c.w + 'W ' + c.l + 'L</span></li>';
-    }).join('');
-    return rows ? '<div class="divided"><div class="sec"><h3>Most played</h3></div></div><ul class="picks">' + rows + '</ul>' : '';
+  function legend(mode) {
+    return '<span><i class="lg-now"></i>Current rank</span>' +
+      (mode === 'season' ? '<span><i class="lg-peak"></i>Season peak</span>'
+        : '<span><i class="lg-start"></i>Rank at the start</span><span><i class="lg-gain"></i>LP gained</span>') +
+      '<span><img class="lg-master" src="img/master.png" alt="">Master</span><span>Select a row for details</span>';
   }
 
-  /* Left: who, rank, LP gained since the start, the climb to Master and the most played champions.
-     Right: recent form and the last three games. */
-  function card(a, i, ctx) {
-    var r = a.rank, c = a.overall;
-    var v = r ? absLp(r.tier, r.division, r.lp) : 0;
-    var tierCss = r ? tierKey(r.tier) : 'silver';
-    var crest = r ? '<img class="crest" src="img/' + tierKey(r.tier) + '.png" alt="" width="64" height="56">' : '<span class="crest"></span>';
-    var gap = r ? (v < MASTER ? fmt(MASTER - v) + ' LP to Master' : 'Master reached') : '';
-    var chg = r && a.lpChange != null ? '<span class="chg ' + cls(a.lpChange) + '" title="LP gained since ' + esc(ctx.since) + '">' + lpText(a.lpChange) + '</span>' : '';
-    var meta = !r ? '<p class="meta">No ranked Solo/Duo rank yet.</p>' :
-      '<p class="meta">' + (a.start ? 'From <b>' + esc(rankText(a.start)) + ' ' + a.start.lp + ' LP</b> &middot; ' : '') +
-        '<b>' + (c ? c.wins + 'W ' + (c.games - c.wins) + 'L' : '0W 0L') + '</b>' + (c ? ' &middot; ' + Math.round(c.wr) + '% win rate' : '') +
-        (r.hotStreak ? ' &middot; on a win streak' : '') + '</p>';
-    var roles = (a.roles || []).join(' / ');
-    var ugg = 'https://u.gg/lol/profile/euw1/' + encodeURIComponent(a.gameName.toLowerCase()) + '-' +
-      encodeURIComponent(a.tagLine.toLowerCase()) + '/overview';
-    return '<li class="card' + (i === 0 && r ? ' first' : '') + '" style="--tier:var(--t-' + tierCss + ')">' +
-      '<div class="climb">' +
-        '<div class="head"><span class="pos">' + (i + 1) + '</span>' + crest +
-          '<div class="id"><h2>' + esc(a.gameName) + '<span class="tag">#' + esc(a.tagLine) + '</span></h2>' +
-          '<p class="epithet">' + esc(a.epithet) + (roles ? ' &middot; ' + esc(roles) : '') + '</p></div></div>' +
-        (a.error ? '<p class="err">Could not refresh this account: ' + esc(a.error) + '</p>' : '') +
-        '<div class="rankline"><span class="tier">' + esc(rankText(r)) + '</span>' + (r ? '<span class="lp">' + r.lp + ' LP</span>' : '') +
-          chg + (gap ? '<span class="gap">' + gap + '</span>' : '') + '</div>' +
-        meta + track(a, ctx) + playedBlock(a, ctx) +
-      '</div>' +
-      '<div class="form">' + formBlock(a, ctx) + gamesBlock(a, ctx) +
-        '<p class="foot"><a href="' + ugg + '" target="_blank" rel="noopener">Open on U.GG</a></p></div>' +
-      '</li>';
+  /* ---------- graphs ---------- */
+
+  var CW = 720, CH = 280, ML = 40, MR = 12, MT = 16, MB = 30;
+
+  function niceStep(raw) {
+    var c = [1, 2, 5, 10, 20, 50, 100, 200];
+    for (var i = 0; i < c.length; i++) if (c[i] >= raw) return c[i];
+    return 500;
+  }
+  function lpStep(raw) {
+    var c = [10, 20, 25, 50, 100, 200, 250, 500, 1000];
+    for (var i = 0; i < c.length; i++) if (c[i] >= raw) return c[i];
+    return 2000;
+  }
+  function gstop(offset, tier) {
+    return '<stop offset="' + Math.max(0, Math.min(1, offset)).toFixed(4) + '" style="stop-color:var(--t-' + tier + ')"/>';
+  }
+  function thin(pts, max) {
+    if (pts.length <= max) return pts;
+    var out = [];
+    for (var i = 0; i < max; i++) out.push(pts[Math.round(i * (pts.length - 1) / (max - 1))]);
+    return out;
   }
 
-  /* Everyone ordered by LP gained since the start. */
-  function raceBlock(accounts, ctx) {
-    function gained(a) { return a.lpChange == null ? -Infinity : a.lpChange; }
-    function current(a) { return a.rank ? absLp(a.rank.tier, a.rank.division, a.rank.lp) : -1; }
-    var rows = accounts.slice().sort(function (x, y) {
-      return gained(y) !== gained(x) ? gained(y) - gained(x) : current(y) - current(x);
+  /* Tangents for a smooth line through the points that never overshoots them (monotone cubic, Fritsch-Carlson). */
+  function tangents(p) {
+    var n = p.length, s = [], m = [], i;
+    for (i = 0; i < n - 1; i++) s.push((p[i + 1][1] - p[i][1]) / (p[i + 1][0] - p[i][0]));
+    m.push(s[0]);
+    for (i = 1; i < n - 1; i++) m.push(s[i - 1] * s[i] <= 0 ? 0 : (s[i - 1] + s[i]) / 2);
+    m.push(s[n - 2]);
+    for (i = 0; i < n - 1; i++) {
+      if (s[i] === 0) { m[i] = 0; m[i + 1] = 0; continue; }
+      var a = m[i] / s[i], b = m[i + 1] / s[i], q = a * a + b * b;
+      if (q > 9) { var t = 3 / Math.sqrt(q); m[i] = t * a * s[i]; m[i + 1] = t * b * s[i]; }
+    }
+    return m;
+  }
+  /* The curve from point i to point i + 1 (a straight line when there are only two points). */
+  function bend(p, m, i) {
+    if (!m) return 'L' + p[i + 1][0] + ' ' + p[i + 1][1];
+    var h = (p[i + 1][0] - p[i][0]) / 3;
+    return 'C' + r1(p[i][0] + h) + ' ' + r1(p[i][1] + m[i] * h) + ' ' + r1(p[i + 1][0] - h) + ' ' + r1(p[i + 1][1] - m[i + 1] * h) + ' ' + p[i + 1][0] + ' ' + p[i + 1][1];
+  }
+  function smooth(p) {
+    var m = p.length > 2 ? tangents(p) : null, d = 'M' + p[0][0] + ' ' + p[0][1];
+    for (var i = 0; i < p.length - 1; i++) d += bend(p, m, i);
+    return d;
+  }
+
+  /* The parts every graph shares: grid and value labels, the shaded area above and below zero, and the hover layer. */
+  function frame(Y, lo, hi, step, label) {
+    var grid = '', yl = '';
+    for (var v = Math.ceil(lo / step) * step; v <= hi; v += step) {
+      if (v !== 0) grid += 'M' + ML + ' ' + Y(v) + 'H' + (CW - MR);
+      yl += '<span class="yl" style="top:' + pct(Y(v), CH) + '%">' + label(v) + '</span>';
+    }
+    return { grid: grid ? '<path class="grid" d="' + grid + '"/>' : '', yl: yl };
+  }
+  function areas(d, xy, z) {
+    var area = d + 'L' + xy[xy.length - 1][0] + ' ' + z + 'L' + xy[0][0] + ' ' + z + 'Z';
+    return '<clipPath id="clip-up"><rect x="0" y="0" width="' + CW + '" height="' + z + '"/></clipPath>' +
+      '<clipPath id="clip-down"><rect x="0" y="' + z + '" width="' + CW + '" height="' + r1(CH - z) + '"/></clipPath>|' +
+      '<path class="area-up" clip-path="url(#clip-up)" d="' + area + '"/><path class="area-down" clip-path="url(#clip-down)" d="' + area + '"/>' +
+      '<path class="zero" d="M' + ML + ' ' + z + 'H' + (CW - MR) + '"/>';
+  }
+  var HOVER = '<span class="guide"></span><span class="dot hover"></span><span class="tip"></span>';
+
+  /* Season: wins minus losses at the end of each day played, lightly averaged so day-to-day swings don't zig-zag,
+     and spread evenly per day played so busy weeks don't squash together and quiet weeks don't stretch out. */
+  function seasonSeries(netWins) {
+    if (!netWins || !netWins.length) return null;
+    var days = [], index = {};
+    netWins.forEach(function (p) {
+      var d = new Date(p[0] * 1000), key = d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate();
+      if (index[key] === undefined) { index[key] = days.length; days.push({ t: p[0] * 1000, raw: p[1] }); }
+      else days[index[key]].raw = p[1];
     });
-    var items = rows.map(function (a, i) {
-      return '<li class="rrow"><span class="rpos">' + (i + 1) + '</span><span class="rname">' + esc(a.gameName) + '</span>' +
-        '<span class="rlp ' + (a.lpChange != null ? cls(a.lpChange) : '') + '">' + (a.lpChange != null ? lpText(a.lpChange) : '–') + '</span></li>';
+    var pts = [{ t: days[0].t, raw: 0, label: 'Start' }].concat(days.map(function (d) { return { t: d.t, raw: d.raw, label: dateLabel(d.t) }; }));
+    pts.forEach(function (p, i) {
+      p.v = i > 0 && i < pts.length - 1 && pts.length > 12 ? 0.25 * pts[i - 1].raw + 0.5 * p.raw + 0.25 * pts[i + 1].raw : p.raw;
+    });
+    return thin(pts, 60);
+  }
+
+  function seasonChart(pts) {
+    var n = pts.length;
+    var vs = pts.map(function (p) { return p.v; });
+    var lo = Math.min(0, Math.min.apply(null, vs)), hi = Math.max(0, Math.max.apply(null, vs));
+    var pad = Math.max(1.5, (hi - lo) * 0.12);
+    lo -= pad; hi += pad;
+    var step = (CW - ML - MR) / Math.max(1, n - 1);
+    function X(i) { return r1(ML + i * step); }
+    function Y(v) { return r1(CH - MB - (v - lo) * (CH - MT - MB) / ((hi - lo) || 1)); }
+    var xy = pts.map(function (p, i) { return [X(i), Y(p.v)]; });
+    var d = smooth(xy), z = Y(0);
+    var f = frame(Y, lo, hi, niceStep((hi - lo) / 4), function (v) { return (v > 0 ? '+' : (v < 0 ? MINUS : '')) + Math.abs(v); });
+    var xl = '', lastX = -1e9, lastMonth = null;
+    pts.forEach(function (p, i) {
+      var m = new Date(p.t).getMonth();
+      if (lastMonth !== null && m !== lastMonth && X(i) - lastX >= 44 && X(i) > 56 && X(i) < CW - 28) {
+        xl += '<span class="xl" style="left:' + pct(X(i), CW) + '%">' + new Date(p.t).toLocaleDateString('en-GB', { month: 'short' }) + '</span>';
+        lastX = X(i);
+      }
+      lastMonth = m;
+    });
+    var parts = areas(d, xy, z).split('|'), end = xy[n - 1];
+    return {
+      html: '<svg viewBox="0 0 ' + CW + ' ' + CH + '" aria-hidden="true"><defs>' + parts[0] + '</defs>' + f.grid + parts[1] +
+        '<path class="line" d="' + d + '"/></svg>' + f.yl + xl +
+        '<span class="dot" style="left:' + pct(end[0], CW) + '%;top:' + pct(end[1], CH) + '%"></span>' + HOVER,
+      points: xy.map(function (p, i) {
+        return { x: +pct(p[0], CW), y: +pct(p[1], CH), tip: [pts[i].label, sgn(pts[i].raw) + Math.abs(pts[i].raw) + ' net wins'] };
+      })
+    };
+  }
+
+  /* Challenge: LP gained game by game, from the rank entered for the start or else the first LP reading.
+     Riot gives no LP per game, so the fetch script works it out from LP readings taken every 10 minutes: one point per
+     reading that followed games. A single game is a blue or coral dot with its own LP change; several games between
+     two readings share one combined change, drawn dashed; an LP change with no game (a dodge or decay) is a small grey
+     square. Tier lines in range are drawn in their rank colour, and the line takes the colour of the tier it is in. */
+  function lpSeries(track) {
+    if (!track || !track.start) return null;
+    var s = track.start, base = lpOf(s);
+    var pts = [{ x: s.x, gain: 0, tier: tierAt(base), mark: 'start', est: false,
+      tip: [(s.estimated ? 'Start (estimated)' : (s.exact ? 'Start' : 'First LP reading')) + ' · ' + dateTimeLabel(s.t * 1000), approx(s) + rankText(s) + ' ' + s.lp + ' LP'] }];
+    (track.steps || []).forEach(function (st) {
+      var v = lpOf(st), prev = pts[pts.length - 1], first;
+      var mark = st.kind === 'game' ? (st.w === 1 ? 'w' : 'l') : (st.kind === 'none' ? 'sq' : 'm');
+      if (st.kind === 'game') {
+        var g = st.games && st.games[0];
+        first = 'Game ' + st.x + (g ? ' · ' + g.name : '') + ' · ' + (st.w === 1 ? 'Win' : 'Loss');
+      } else if (st.kind === 'games' || st.kind === 'before') {
+        first = (st.n > 1 ? 'Games ' + (st.x - st.n + 1) + '–' + st.x : 'Game ' + st.x) +
+          (st.kind === 'before' ? ' · before the first reading' : ' · ' + st.w + 'W ' + st.l + 'L');
+      } else {
+        first = 'No game · dodge or decay';
+      }
+      pts.push({ x: Math.max(st.x, prev.x + 0.25), gain: v - base, tier: tierAt(v), mark: mark,
+        est: st.n > 1 || st.kind === 'before',
+        tip: [first, (st.kind === 'before' ? approx(s) : '') + lpText(st.change) + (st.n > 1 ? ' together' : '') + ' · ' + rankText(st) + ' ' + st.lp + ' LP'] });
+    });
+    return { base: base, pts: pts };
+  }
+
+  function lpChart(series) {
+    var pts = series.pts, n = pts.length, base = series.base;
+    var x0 = pts[0].x, x1 = Math.max(pts[n - 1].x, x0 + 5);
+    var gains = pts.map(function (p) { return p.gain; });
+    var lo = Math.min(0, Math.min.apply(null, gains)), hi = Math.max(0, Math.max.apply(null, gains));
+    var pad = Math.max(10, (hi - lo) * 0.12);
+    lo -= pad; hi += pad;
+    if (hi - lo < 100) { var mid = (hi + lo) / 2; lo = mid - 50; hi = mid + 50; }
+    function X(x) { return r1(ML + (x - x0) * (CW - ML - MR) / ((x1 - x0) || 1)); }
+    function Y(v) { return r1(CH - MB - (v - lo) * (CH - MT - MB) / ((hi - lo) || 1)); }
+    var xy = pts.map(function (p) { return [X(p.x), Y(p.gain)]; });
+    var z = Y(0);
+    var f = frame(Y, lo, hi, lpStep((hi - lo) / 4), function (v) { return v === 0 ? '0' : sgn(v) + Math.abs(v); });
+
+    // Tier lines in range, and gradient stops that switch the line's colour at each one. A threshold belongs to the
+    // tier above it (Platinum IV 0 LP is Platinum), so each switch sits half a stroke below the line.
+    var bottom = base + lo, top = base + hi, stops = [], tlines = '', tl = '', colour = tierAt(bottom), at = 0;
+    var half = 1 / (CH - MT - MB), b;
+    for (b = (Math.floor(bottom / 400) + 1) * 400; b < top && b <= MASTER; b += 400) {
+      if (b <= 0) continue;
+      var off = Math.max(at, (b - bottom) / (top - bottom) - half), next = tierAt(b), ty = Y(b - base);
+      stops.push(gstop(at, colour), gstop(off, colour));
+      colour = next;
+      at = off;
+      tlines += '<path class="tline" style="stroke:var(--t-' + next + ')" d="M' + ML + ' ' + ty + 'H' + (CW - MR) + '"/>';
+      tl += '<span class="tl" style="top:' + pct(ty, CH) + '%;color:var(--t-' + next + ')">' + NAMES[next.toUpperCase()] + '</span>';
+    }
+    stops.push(gstop(at, colour), gstop(1, colour));
+    var grad = '<linearGradient id="lp-tiers" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="' + Y(lo) + '" y2="' + Y(hi) + '">' + stops.join('') + '</linearGradient>';
+
+    // One smooth curve, split into solid stretches (LP change known game by game) and dashed ones (several games at once).
+    var m = n > 2 ? tangents(xy) : null, solid = '', dashed = '', i;
+    for (i = 1; i < n; i++) {
+      var seg = 'M' + xy[i - 1][0] + ' ' + xy[i - 1][1] + bend(xy, m, i - 1);
+      if (pts[i].est) dashed += seg; else solid += seg;
+    }
+    var paint = ' style="stroke:url(#lp-tiers)"';
+    var lines = (dashed ? '<path class="line est"' + paint + ' d="' + dashed + '"/>' : '') + (solid ? '<path class="line"' + paint + ' d="' + solid + '"/>' : '');
+    var parts = n > 1 ? areas(smooth(xy), xy, z).split('|') : ['', '<path class="zero" d="M' + ML + ' ' + z + 'H' + (CW - MR) + '"/>'];
+
+    // Game numbers along the bottom: Start, then steps of 1, 2, 5, 10 … so there are only a few.
+    var span = x1 - x0, every = 1000, steps = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500], xl = '';
+    for (i = 0; i < steps.length; i++) if (span / steps[i] <= 6) { every = steps[i]; break; }
+    xl += '<span class="xl first" style="left:' + pct(X(x0), CW) + '%">Start</span>';
+    for (var g = Math.ceil((x0 + 0.5) / every) * every; g <= x1; g += every) {
+      var gx = X(g);
+      if (gx - X(x0) < 40 || CW - MR - gx < 64) continue;
+      xl += '<span class="xl" style="left:' + pct(gx, CW) + '%">' + g + '</span>';
+    }
+    xl += '<span class="xl last" style="left:' + pct(CW - MR, CW) + '%">Game ' + Math.floor(x1) + '</span>';
+
+    var marks = n <= 90 ? pts.map(function (p, k) {
+      return '<span class="mk ' + p.mark + '" style="left:' + pct(xy[k][0], CW) + '%;top:' + pct(xy[k][1], CH) + '%' +
+        (p.mark === 'start' ? ';--tier:var(--t-' + p.tier + ')' : '') + '"></span>';
+    }).join('') : '';
+    return {
+      html: '<svg viewBox="0 0 ' + CW + ' ' + CH + '" aria-hidden="true"><defs>' + grad + parts[0] + '</defs>' + f.grid + tlines + parts[1] + lines + '</svg>' +
+        f.yl + tl + xl + marks + HOVER,
+      points: xy.map(function (p, k) { return { x: +pct(p[0], CW), y: +pct(p[1], CH), tip: pts[k].tip }; })
+    };
+  }
+
+  /* ---------- player panel ---------- */
+
+  function champIcon(ctx, c, size) {
+    var img = ctx.ver && c.champ ? '<img src="https://ddragon.leagueoflegends.com/cdn/' + encodeURIComponent(ctx.ver) + '/img/champion/' +
+      encodeURIComponent(c.champ) + '.png" alt="" width="' + size + '" height="' + size + '" loading="lazy">' : '';
+    return '<span class="champ" title="' + esc(c.name) + '">' + esc(initials(c.name)) + img + '</span>';
+  }
+
+  function panel(a, i, ctx) {
+    var r = a.rank, v = viewOf(a, ctx.mode), s = v.overall, recent = v.recent20, chal = ctx.mode === 'challenge';
+    var key = r ? tierKey(r.tier) : 'silver';
+    var roles = (v.roles || []).join(' / ');
+    var ugg = 'https://u.gg/lol/profile/euw1/' + encodeURIComponent(a.gameName.toLowerCase()) + '-' + encodeURIComponent(a.tagLine.toLowerCase()) + '/overview';
+    var since = chal ? 'since the start' : 'this season';
+
+    var head = '<div class="card p-head">' +
+      (r ? '<img class="p-crest" src="img/' + key + '.png" alt="" width="80" height="70">' : '') +
+      '<div class="p-id"><p class="p-pos">#' + (i + 1) + ' in the standings</p>' +
+        '<h2 id="player-title">' + esc(a.gameName) + '<span class="tag">#' + esc(a.tagLine) + '</span></h2>' +
+        '<p class="p-roles">' + ([a.epithet ? esc(a.epithet) : '', roles ? 'Plays ' + esc(roles) : ''].filter(Boolean).join(' &middot; ') || 'No ranked games ' + since) + '</p>' +
+        (a.error ? '<p class="err">Could not refresh this account: ' + esc(a.error) + '</p>' : '') + '</div>' +
+      '<div class="p-rank"><p><b>' + esc(rankText(r)) + '</b>' + (r ? '<span>' + r.lp + ' LP</span>' : '') + '</p>' +
+        (r ? '<p class="p-tm">' + toMaster(r) + '</p>' : '') + '</div>' +
+      '<a class="ext" href="' + ugg + '" target="_blank" rel="noopener">U.GG<span aria-hidden="true">&#8599;</span></a></div>';
+
+    /* The graph: LP gained game by game in the challenge, wins minus losses by day played in the season */
+    var graph = null, chartCard;
+    if (chal) {
+      var change = v.lpChange, series = lpSeries(v.lpTrack);
+      chartCard = '<div class="card"><div class="card-head"><div><h3>LP gained</h3>' +
+        '<p class="note">' + (series && !v.lpTrack.start.exact ? 'Since the first LP reading, ' + dateTimeLabel(v.lpTrack.start.t * 1000) : 'Since ' + ctx.startLabel) + ', game by game.' + (v.start && v.start.estimated ? ' The start is an estimate.' : '') + '</p></div>' +
+        '<div class="net"><b class="' + (change != null ? signCls(change) : '') + '">' + (change != null ? approx(v.start) + lpText(change) : '&ndash;') + '</b>' +
+        '<small>' + (s ? 'since the start &middot; ' + record(s) : 'No games since the start yet') + '</small></div></div>';
+      if (series && series.pts.length > 1) {
+        graph = lpChart(series);
+        chartCard += '<div class="chart" data-chart="1" role="img" aria-label="' + esc('LP gained game by game for ' + a.gameName + ': ' + (change != null ? lpText(change) : 'none yet')) + '">' + graph.html + '</div>';
+      } else {
+        chartCard += '<p class="none">' + (series ? 'No games tracked since the first LP reading yet.' : 'No LP readings since the start yet.') + '</p>';
+      }
+    } else {
+      var pts = seasonSeries(v.netWins), net = s ? s.wins - lost(s) : 0;
+      chartCard = '<div class="card"><div class="card-head"><div><h3>Season record</h3>' +
+        '<p class="note">Wins minus losses this season, one point per day played.</p></div>' +
+        '<div class="net"><b class="' + signCls(net) + '">' + (s ? sgn(net) + Math.abs(net) : '&ndash;') + '</b><small>' + (s ? 'net wins &middot; ' + record(s) : 'No games yet') + '</small></div></div>';
+      if (pts && pts.length > 1) {
+        graph = seasonChart(pts);
+        chartCard += '<div class="chart" data-chart="1" role="img" aria-label="' + esc('Season record for ' + a.gameName + ': ' + record(s)) + '">' + graph.html + '</div>';
+      } else {
+        chartCard += '<p class="none">No ranked games this season yet.</p>';
+      }
+    }
+    chartCard += '</div>';
+
+    /* Form: the last 20 games of this view, and how they compare with the whole view */
+    var formCard = '<div class="card"><div class="card-head tight"><h3>Form</h3>';
+    if (s && recent) {
+      var showRecent = s.games > recent.games;
+      formCard += '<span class="note">Last ' + recent.games + ' games, oldest first</span></div>';
+      formCard += '<div class="pips" role="img" aria-label="' + recent.wins + ' wins and ' + lost(recent) + ' losses in the last ' + recent.games + ' games">' +
+        (v.last20 || []).map(function (g) {
+          return '<i class="' + (g.win ? 'w' : 'l') + '" title="' + (g.win ? 'Win' : 'Loss') + ' · ' + esc(g.name) + ' · ' + g.k + '/' + g.de + '/' + g.a + '"></i>';
+        }).join('') + '</div>';
+      var cols = showRecent ? 'minmax(0, 1fr) auto auto' : 'minmax(0, 1fr) auto';
+      var rowsHtml = '<span class="h"></span><span class="h label">' + (chal ? 'Since start' : 'Season') + '</span>' + (showRecent ? '<span class="h label">Last ' + recent.games + '</span>' : '');
+      [['Win rate', Math.round(s.wr) + '%', Math.round(recent.wr) + '%', recent.wr - s.wr],
+       ['KDA', s.kda.toFixed(2), recent.kda.toFixed(2), recent.kda - s.kda],
+       ['Kill participation', Math.round(s.kp) + '%', Math.round(recent.kp) + '%', recent.kp - s.kp],
+       ['Average game', mmss(s.len), mmss(recent.len), 0]].forEach(function (row) {
+        rowsHtml += '<span class="k">' + row[0] + '</span><span class="v">' + row[1] + '</span>' +
+          (showRecent ? '<span class="v ' + (Math.abs(row[3]) >= 0.005 ? signCls(row[3]) : '') + '">' + row[2] + '</span>' : '');
+      });
+      var wide = showRecent ? ' wide' : '';
+      if (chal) {
+        var st = v.start;
+        rowsHtml += '<span class="k">Rank at the start</span><span class="v' + wide + '">' + (st ? approx(st) + esc(rankText(st)) + ' &middot; ' + st.lp + ' LP' : '&ndash;') + '</span>' +
+          '<span class="k">LP since the start</span><span class="v' + wide + ' ' + (v.lpChange != null ? signCls(v.lpChange) : '') + '">' + (v.lpChange != null ? approx(st) + lpText(v.lpChange) : '&ndash;') + '</span>';
+      } else {
+        rowsHtml += '<span class="k">Season peak</span><span class="v' + wide + '">' + (v.peak ? esc(rankText(v.peak)) + ' &middot; ' + v.peak.lp + ' LP' : '&ndash;') + '</span>' +
+          '<span class="k">Games played</span><span class="v' + wide + '">' + fmt(s.games) + '</span>';
+      }
+      formCard += '<div class="cmp" style="grid-template-columns:' + cols + '">' + rowsHtml + '</div>';
+      if (chal && v.start && v.start.estimated) {
+        var pre = ((v.lpTrack && v.lpTrack.steps) || []).filter(function (x) { return x.kind === 'before'; })[0];
+        formCard += '<p class="foot">≈ The rank at the start is an estimate. LP readings only began ' +
+          (pre ? dateTimeLabel(pre.t * 1000) + ', so it is worked back from that reading and the ' + pre.n + (pre.n === 1 ? ' game' : ' games') + ' played before it'
+            : 'after the start, so it is worked back from the first reading') + ', at about 20 LP a game.</p>';
+      } else if (chal && v.start && !v.start.exact) {
+        formCard += '<p class="foot">The rank at the start has not been entered yet, so LP counts from the first LP reading after it, ' + dateTimeLabel(v.start.t * 1000) + '.</p>';
+      }
+    } else {
+      formCard += '</div><p class="none">No ranked games ' + since + ' yet.</p>';
+    }
+    formCard += '</div>';
+
+    /* Last 3 games, with each game's own LP change when it is known */
+    var games = (v.last3 || []).map(function (g) {
+      var kda = g.de === 0 ? 'Perfect KDA' : ((g.k + g.a) / g.de).toFixed(2) + ' KDA';
+      var csm = g.dur ? (g.cs / (g.dur / 60)).toFixed(1) : '0.0';
+      return '<li class="game">' + champIcon(ctx, g, 40) +
+        '<span class="g-name"><b>' + esc(g.name) + '</b><small>' + (g.role ? esc(g.role) + ' &middot; ' : '') + mmss(g.dur) + ' &middot; ' + ago(g.t, ctx.now) + '</small></span>' +
+        '<span class="g-res ' + (g.win ? 'up' : 'down') + '">' + (g.win ? 'Victory' : 'Defeat') +
+          (g.lp != null ? '<small class="' + signCls(g.lp) + '">' + lpText(g.lp) + '</small>' : '') + '</span>' +
+        '<span class="g-stats">' +
+          '<span><b>' + g.k + '/' + g.de + '/' + g.a + '</b><small>' + kda + '</small></span>' +
+          '<span><b>' + g.cs + '</b><small>CS &middot; ' + csm + '/min</small></span>' +
+          '<span><b>' + kfmt(g.dmg) + '</b><small>Damage</small></span>' +
+          '<span><b>' + g.kp + '%</b><small>Kill part.</small></span>' +
+        '</span></li>';
     }).join('');
-    return '<div class="sec"><h3>Climb since ' + esc(ctx.since) + '</h3><small>LP gained</small></div><ol class="race">' + items + '</ol>';
+    var gamesCard = '<div class="card"><div class="card-head tight"><h3>Last 3 games</h3></div>' +
+      (games ? '<ul class="games">' + games + '</ul>' : '<p class="none">No ranked games ' + since + ' yet.</p>') + '</div>';
+
+    /* Champions: the past 7 days in the season view, everything since the start in the challenge view */
+    var chips = v.chips || [], cw = 0, cl = 0;
+    chips.forEach(function (c) { cw += c.w; cl += c.l; });
+    var champsCard = '<div class="card"><div class="card-head tight"><h3>Champions</h3></div>' +
+      '<div class="row-split"><span class="label">' + (chal ? 'Since the start' : 'Past 7 days') + '</span>' + (chips.length ? '<b>' + cw + 'W ' + cl + 'L</b>' : '') + '</div>' +
+      (chips.length ? '<ul class="chips">' + chips.map(function (c) {
+        return '<li class="chip ' + (c.w > c.l ? 'up' : (c.w < c.l ? 'down' : '')) + '">' + champIcon(ctx, c, 26) + c.w + '–' + c.l + '</li>';
+      }).join('') + '</ul>' : '<p class="none" style="margin-bottom:14px">No ranked games ' + (chal ? 'since the start' : 'in the past 7 days') + '.</p>');
+    if (!chal) {
+      var picks = (v.mostPlayed || []).map(function (c) {
+        var n = c.w + c.l;
+        return '<li class="pick">' + champIcon(ctx, c, 36) + '<span class="pn">' + esc(c.name) + '<small>' + n + (n === 1 ? ' game' : ' games') + ' &middot; ' +
+          Math.round(100 * c.w / n) + '% win rate</small></span><span class="rec">' + c.w + 'W ' + c.l + 'L</span></li>';
+      }).join('');
+      champsCard += '<span class="label">Most played this season</span>' +
+        (picks ? '<ul class="picks">' + picks + '</ul>' : '<p class="none">No ranked games this season yet.</p>');
+    }
+    champsCard += '</div>';
+
+    return {
+      html: head + '<div class="grid2">' + chartCard + formCard + '</div><div class="grid2">' + gamesCard + champsCard + '</div>',
+      points: graph ? graph.points : null
+    };
   }
 
   /* ---------- page ---------- */
 
-  function render(data, now) {
-    var accounts = data.accounts.slice().sort(function (x, y) {
-      var vx = x.rank ? absLp(x.rank.tier, x.rank.division, x.rank.lp) : -1;
-      var vy = y.rank ? absLp(y.rank.tier, y.rank.division, y.rank.lp) : -1;
-      return vy - vx;
-    });
-    var floor = trackFloor(accounts);
+  function render(data, now, mode, selected) {
+    var accounts = (data.accounts || []).slice();
+    accounts.sort(function (x, y) { return (y.rank ? lpOf(y.rank) : -1) - (x.rank ? lpOf(x.rank) : -1); });
+    var ids = anchors(accounts);
+    var sel = ids.indexOf(selected);
+    if (sel < 0) sel = 0;
+    var floor = trackFloor(accounts), n = (MASTER - floor) / 400, segs = '', ticks = '';
+    for (var k = 0; k < n; k++) {
+      var t = TIERS[floor / 400 + k];
+      segs += '<i style="background:var(--t-' + t.toLowerCase() + ')"></i>';
+      ticks += '<span><span class="full">' + NAMES[t] + '</span><span class="abbr">' + SHORT3[t] + '</span></span>';
+    }
     var start = data.challengeStart ? Date.parse(data.challengeStart) : NaN;
-    var ctx = { ver: data.ddragonVersion, now: now, floor: floor, n: (MASTER - floor) / 400, grad: gradient(floor),
-      since: isNaN(start) ? 'the start' : dateLabel(start) };
-    var games = 0;
-    accounts.forEach(function (a) { if (a.overall) games += a.overall.games; });
-    var updated = data.generatedAt ? new Date(data.generatedAt) : null;
+    var seasonStart = data.seasonStart ? Date.parse(data.seasonStart) : NaN;
+    var ctx = {
+      mode: mode, now: now, ver: data.ddragonVersion, floor: floor, n: n, segs: segs, ticks: ticks,
+      startLabel: isNaN(start) ? 'the start' : dateLabel(start)
+    };
+
+    var games = 0, pending = 0;
+    accounts.forEach(function (a) {
+      var s = viewOf(a, mode).overall;
+      if (s) games += s.games;
+      if (a.backfill) pending += a.backfill.pending;
+    });
+    var title = mode === 'season' ? 'Season' + (isNaN(seasonStart) ? '' : ' ' + new Date(seasonStart).getFullYear()) : 'Challenge';
+    var from = mode === 'season' ? (isNaN(seasonStart) ? '' : 'Since ' + dateLabel(seasonStart)) : (isNaN(start) ? 'Since the start' : 'Since ' + dateTimeLabel(start));
+    var sub = (from ? from + ' · ' : '') + fmt(games) + ' ranked ' + (games === 1 ? 'game' : 'games') + ' across ' + numberWord(accounts.length) + ' accounts' +
+      (pending > 0 ? ' · still loading ' + fmt(pending) + ' older games' : '');
+    var updated = '<span class="long">EUW · Ranked Solo/Duo' + (data.generatedAt ? ' · </span>Updated ' + esc(dateTimeLabel(Date.parse(data.generatedAt))) : '</span>');
+    var p = accounts.length ? panel(accounts[sel], sel, ctx) : { html: '', points: null };
     return {
-      cards: accounts.map(function (a, i) { return card(a, i, ctx); }).join(''),
-      lead: plural(games, 'ranked game') + ' since ' + esc(ctx.since) + '.' +
-        (updated ? '<small>Updated ' + updated.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '.</small>' : ''),
-      race: accounts.length ? raceBlock(accounts, ctx) : ''
+      title: title, sub: sub, meta: updated, legend: legend(mode),
+      standings: accounts.length ? standings(accounts, ids, ctx, ids[sel]) : '<p class="state">No accounts yet.</p>',
+      panel: p.html, points: p.points, selected: ids[sel] || null
     };
   }
 
   function boot() {
-    var board = document.getElementById('board');
-    var lead = document.getElementById('lead');
-    var race = document.getElementById('race');
+    var table = document.getElementById('standings');
+    var player = document.getElementById('player');
+    var switches = document.querySelectorAll('[data-mode]');
+    var current = null, selected = null, points = null;
 
-    board.addEventListener('error', function (e) {
-      if (e.target && e.target.classList && e.target.classList.contains('champ')) e.target.classList.add('broken');
+    function modeFromHash() { return location.hash === '#season' ? 'season' : 'challenge'; }
+    var mode = modeFromHash();
+
+    function paint() {
+      var out = render(current, Date.now(), mode, selected);
+      selected = out.selected;
+      points = out.points;
+      document.getElementById('period-title').textContent = out.title;
+      document.getElementById('period-sub').textContent = out.sub;
+      document.getElementById('meta').innerHTML = out.meta;
+      document.getElementById('legend').innerHTML = out.legend;
+      table.innerHTML = out.standings;
+      player.innerHTML = out.panel;
+      player.hidden = !out.panel;
+    }
+    function setMode(next) {
+      if (next === mode) return;
+      mode = next;
+      if (history.replaceState) history.replaceState(null, '', mode === 'season' ? '#season' : location.pathname + location.search);
+      switches.forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-mode') === mode)); });
+      if (current) paint();
+    }
+    switches.forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-mode') === mode));
+      b.addEventListener('click', function () { setMode(b.getAttribute('data-mode')); });
+    });
+    window.addEventListener('hashchange', function () { setMode(modeFromHash()); });
+
+    table.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('.row') : null;
+      if (!b || !current) return;
+      selected = b.getAttribute('data-id');
+      paint();
+      if (window.matchMedia && window.matchMedia('(max-width: 759px)').matches) player.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    /* Champion icons that fail to load fall back to the initials underneath. */
+    player.addEventListener('error', function (e) {
+      if (e.target && e.target.tagName === 'IMG' && e.target.parentNode.classList.contains('champ')) e.target.classList.add('broken');
     }, true);
+
+    /* Hovering or touching a graph shows the point nearest the pointer. */
+    function track(e) {
+      var c = e.target.closest ? e.target.closest('[data-chart]') : null;
+      if (!c || !points) return;
+      var box = c.getBoundingClientRect();
+      var x = (e.clientX - box.left) / (box.width || 1) * 100, best = points[0];
+      points.forEach(function (p) { if (Math.abs(p.x - x) < Math.abs(best.x - x)) best = p; });
+      var guide = c.querySelector('.guide'), dot = c.querySelector('.dot.hover'), tip = c.querySelector('.tip');
+      guide.style.left = best.x + '%';
+      dot.style.left = best.x + '%';
+      dot.style.top = best.y + '%';
+      tip.innerHTML = esc(best.tip[0]) + (best.tip[1] ? '<small>' + esc(best.tip[1]) + '</small>' : '');
+      tip.style.left = Math.max(14, Math.min(86, best.x)) + '%';
+      c.classList.add('on');
+    }
+    player.addEventListener('pointermove', track);
+    player.addEventListener('pointerdown', track);
+    player.addEventListener('pointerout', function (e) {
+      var c = e.target.closest ? e.target.closest('[data-chart]') : null;
+      if (c && !c.contains(e.relatedTarget)) c.classList.remove('on');
+    });
 
     return fetch('data.json', { cache: 'no-store' })
       .then(function (res) { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
-      .then(function (data) {
-        var out = render(data, Date.now());
-        board.innerHTML = out.cards;
-        lead.innerHTML = out.lead;
-        race.innerHTML = out.race;
-        race.hidden = !out.race;
-      })
+      .then(function (data) { current = data; paint(); })
       .catch(function () {
-        lead.textContent = 'No data yet.';
-        board.innerHTML = '<li class="state">The site has no data file yet. Run the “Update Site” workflow from the repository’s Actions tab to create it.</li>';
+        document.getElementById('period-sub').textContent = 'No data yet.';
+        table.innerHTML = '<p class="state">The site has no data file yet. Run the “Update Site” workflow from the repository’s Actions tab to create it.</p>';
       });
   }
 
-  if (typeof module !== 'undefined' && module.exports) module.exports = { render: render, absLp: absLp, boot: boot };
+  if (typeof module !== 'undefined' && module.exports) module.exports = { render: render, absLp: absLp, seasonSeries: seasonSeries, lpSeries: lpSeries, seasonChart: seasonChart, lpChart: lpChart };
   else boot();
 })();
 </script>

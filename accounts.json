@@ -1,43 +1,49 @@
 {
   "region": "euw1",
   "routing": "europe",
-  "challengeStart": "2026-11-29T00:42:00+01:00",
+  "seasonStart": "2026-01-08",
+  "challengeStart": "2026-11-27T00:09:38+01:00",
   "accounts": [
     {
       "gameName": "Zeuss",
       "tagLine": "Athen",
       "epithet": "King of Olympus",
-      "startRank": { "tier": "DIAMOND", "rank": "IV", "lp": 28 }
+      "seedPeak": { "tier": "DIAMOND", "rank": "IV", "lp": 95 },
+      "startRank": { "tier": "DIAMOND", "rank": "IV", "lp": 67, "estimated": true }
     },
     {
       "gameName": "Hermes",
       "tagLine": "Athen",
       "epithet": "Messenger of the Gods",
-      "startRank": { "tier": "PLATINUM", "rank": "I", "lp": 23 }
+      "seedPeak": { "tier": "EMERALD", "rank": "IV", "lp": 69 },
+      "startRank": { "tier": "PLATINUM", "rank": "II", "lp": 63, "estimated": true }
     },
     {
       "gameName": "Apollo",
       "tagLine": "Athen",
       "epithet": "God of Light and Music",
-      "startRank": { "tier": "GOLD", "rank": "IV", "lp": 76 }
+      "startRank": { "tier": "GOLD", "rank": "IV", "lp": 76, "estimated": true }
     },
     {
       "gameName": "Kronos",
       "tagLine": "Athen",
       "epithet": "Titan of Time",
-      "startRank": { "tier": "PLATINUM", "rank": "II", "lp": 47 }
+      "seedPeak": { "tier": "PLATINUM", "rank": "II", "lp": 50 },
+      "startRank": { "tier": "PLATINUM", "rank": "II", "lp": 26, "estimated": true }
     },
     {
       "gameName": "Helios",
       "tagLine": "Athen",
       "epithet": "Titan of the Sun",
-      "startRank": { "tier": "PLATINUM", "rank": "IV", "lp": 0 }
+      "seedPeak": { "tier": "PLATINUM", "rank": "IV", "lp": 22 },
+      "startRank": { "tier": "PLATINUM", "rank": "IV", "lp": 20, "estimated": true }
     },
     {
       "gameName": "Hercules",
       "tagLine": "Athen",
       "epithet": "Hero of the Twelve Labours",
-      "startRank": { "tier": "SILVER", "rank": "I", "lp": 15 }
+      "seedPeak": { "tier": "GOLD", "rank": "I", "lp": 98 },
+      "startRank": { "tier": "SILVER", "rank": "III", "lp": 91, "estimated": true }
     }
   ]
 }
