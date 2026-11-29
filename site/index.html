@@ -97,9 +97,10 @@ h1 {
 .race-wrap { margin-top: 28px; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
 .race-scroll { overflow-x: auto; }
 .race { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.race th, .race td { padding: 10px 0 10px 12px; text-align: right; white-space: nowrap; font-weight: 400; }
-/* The column names stay for screen readers only; each number names its column in a tooltip instead. */
-.race thead th { height: 0; padding-top: 0; padding-bottom: 0; border: 0; font-size: 0; line-height: 0; }
+.race th, .race td { padding: 10px 0 10px 20px; text-align: right; white-space: nowrap; font-weight: 400; }
+/* Column names along the top, in the site's small label style */
+.race thead th { padding-top: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line); font: 500 .6875rem/1.2 var(--font-data); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .race thead .rh { width: 6rem; }
 .race tbody tr:nth-child(odd) > * { background: var(--stripe); }
 .race .rwho { position: sticky; left: 0; padding-left: 16px; padding-right: 16px; text-align: left; background: var(--surface); }
@@ -517,8 +518,9 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
       '</li>';
   }
 
-  /* Everyone ordered by LP gained since the start, as a box score of the games since then. The best value in the
-     games, win rate, KDA and kill participation columns is in gold (once at least two players have played). */
+  /* Everyone ordered by LP gained since the start, as a box score of the games since then. In gold (once at least
+     two players have played): the most matches, and the W/L of that player too; the best win rate, KDA and kill
+     participation; and the shortest average game. */
   function raceBlock(accounts, ctx) {
     function gained(a) { return a.lpChange == null ? -Infinity : a.lpChange; }
     function current(a) { return a.rank ? absLp(a.rank.tier, a.rank.division, a.rank.lp) : -1; }
@@ -526,28 +528,32 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
       return gained(y) !== gained(x) ? gained(y) - gained(x) : current(y) - current(x);
     });
     var played = rows.filter(function (a) { return a.overall && a.overall.games; });
-    function top(key) { return Math.max.apply(null, played.map(function (a) { return a.overall[key]; })); }
-    var tops = played.length > 1 ? { games: top('games'), wr: top('wr'), kda: top('kda'), kp: top('kp') } : {};
-    function cell(a, key, text, label) {
-      var c = a.overall, best = !!(c && c.games) && tops[key] !== undefined && c[key] === tops[key];
-      return '<td class="rnum' + (best ? ' best' : '') + '" title="' + label + (best ? ', best in the group' : '') + '">' + text + '</td>';
+    function values(key) { return played.map(function (a) { return a.overall[key]; }); }
+    var golds = played.length > 1 ? {
+      games: Math.max.apply(null, values('games')), wr: Math.max.apply(null, values('wr')),
+      kda: Math.max.apply(null, values('kda')), kp: Math.max.apply(null, values('kp')), len: Math.min.apply(null, values('len'))
+    } : {};
+    // key: which value decides gold for this cell; why: the tooltip's reason when it is gold
+    function cell(a, key, text, label, why, plain) {
+      var c = a.overall, gold = !!(c && c.games) && golds[key] !== undefined && c[key] === golds[key];
+      return '<td class="rnum' + (gold ? ' best' : (plain || '')) + '" title="' + label + (gold ? ', ' + why : '') + '">' + text + '</td>';
     }
     var body = rows.map(function (a, i) {
       var c = a.overall && a.overall.games ? a.overall : null, lp = a.lpChange;
       var crest = a.rank ? '<img class="rcrest" src="img/' + tierKey(a.rank.tier) + '.png" alt="" width="30" height="26">' : '';
       return '<tr><th scope="row" class="rwho"><span class="rpos">' + (i + 1) + '</span>' + crest + '<span class="rname">' + esc(a.gameName) + '</span></th>' +
-        '<td class="rnum ' + (lp != null ? cls(lp) : '') + '" title="LP gained since ' + esc(ctx.since) + '">' + (lp == null ? '–' : (lp === 0 ? '±0' : sgn(lp) + fmt(Math.abs(lp)))) + '</td>' +
-        cell(a, 'games', c ? fmt(c.games) : '0', 'Games') +
-        '<td class="rnum" title="Wins–losses">' + (c ? c.wins + '–' + (c.games - c.wins) : '0–0') + '</td>' +
-        cell(a, 'wr', c ? Math.round(c.wr) + '%' : '–', 'Win rate') +
-        cell(a, 'kda', c ? c.kda.toFixed(2) : '–', 'KDA') +
-        cell(a, 'kp', c ? Math.round(c.kp) + '%' : '–', 'Kill participation') +
-        '<td class="rnum dim" title="Average game length">' + (c ? mmss(c.len) : '–') + '</td></tr>';
+        '<td class="rnum ' + (lp != null ? cls(lp) : '') + '" title="LP gained since ' + esc(ctx.since) + '">' + (lp == null ? '–' : lpText(lp)) + '</td>' +
+        cell(a, 'games', c ? fmt(c.games) : '0', 'Matches', 'the most in the group') +
+        cell(a, 'games', c ? c.wins + '–' + (c.games - c.wins) : '0–0', 'Wins–losses', 'the most matches in the group') +
+        cell(a, 'wr', c ? Math.round(c.wr) + '%' : '–', 'Win rate', 'best in the group') +
+        cell(a, 'kda', c ? c.kda.toFixed(2) : '–', 'KDA', 'best in the group') +
+        cell(a, 'kp', c ? Math.round(c.kp) + '%' : '–', 'Kill participation', 'best in the group') +
+        cell(a, 'len', c ? mmss(c.len) : '–', 'Average game length', 'the shortest in the group', ' dim') + '</tr>';
     }).join('');
-    return '<div class="race-scroll"><table class="race"><thead><tr><th scope="col" class="rwho">Player</th>' +
-      '<th scope="col" class="rh">LP gained</th><th scope="col" class="rh">Games</th><th scope="col" class="rh">W–L</th>' +
-      '<th scope="col" class="rh">Win rate</th><th scope="col" class="rh">KDA</th><th scope="col" class="rh">Kill part.</th>' +
-      '<th scope="col" class="rh">Avg. game</th></tr></thead><tbody>' + body + '</tbody></table></div>';
+    return '<div class="race-scroll"><table class="race"><thead><tr><th scope="col" class="rwho"><span class="sr">Player</span></th>' +
+      '<th scope="col" class="rh">+/-</th><th scope="col" class="rh">Matches</th><th scope="col" class="rh">W/L</th>' +
+      '<th scope="col" class="rh">WR</th><th scope="col" class="rh">KDA</th><th scope="col" class="rh">KP</th>' +
+      '<th scope="col" class="rh">Gametime</th></tr></thead><tbody>' + body + '</tbody></table></div>';
   }
 
   /* ---------- page ---------- */
