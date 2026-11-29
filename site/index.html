@@ -502,14 +502,15 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
       '</li>';
   }
 
-  /* Everyone ordered by LP gained since the start, as a box score of the games since then. In gold (once at least
-     two players have played): the most matches, and the W/L of that player too; the best win rate, KDA and kill
-     participation; and the shortest average game. */
+  /* Everyone ordered by rank and LP now, highest first (the same order as the cards; on a tie, the most LP gained
+     first), as a box score of the games since the start. In gold (once at least two players have played): the most
+     matches, and the W/L of that player too; the best win rate, KDA and kill participation; and the shortest average
+     game. */
   function raceBlock(accounts, ctx) {
     function gained(a) { return a.lpChange == null ? -Infinity : a.lpChange; }
     function current(a) { return a.rank ? absLp(a.rank.tier, a.rank.division, a.rank.lp) : -1; }
     var rows = accounts.slice().sort(function (x, y) {
-      return gained(y) !== gained(x) ? gained(y) - gained(x) : current(y) - current(x);
+      return current(y) !== current(x) ? current(y) - current(x) : gained(y) - gained(x);
     });
     var played = rows.filter(function (a) { return a.overall && a.overall.games; });
     function values(key) { return played.map(function (a) { return a.overall[key]; }); }
