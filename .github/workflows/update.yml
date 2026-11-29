@@ -23,7 +23,7 @@ jobs:
     timeout-minutes: 60
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
 
@@ -55,7 +55,19 @@ jobs:
         with:
           path: site
 
+      # GitHub sometimes can't find the files the step above uploaded a moment earlier ("No artifacts named
+      # github-pages") and the publish fails. When that happens, wait half a minute and try once more; the run only
+      # fails if that fails too.
       - id: deployment
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+
+      - name: Wait before publishing again
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 30
+
+      - id: deployment_retry
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v4
 
   # Starts the next run about 10 minutes after this one, so the site keeps updating even when GitHub's scheduler
