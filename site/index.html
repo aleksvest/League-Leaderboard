@@ -360,7 +360,7 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent-ink); ou
     <h2>About the data</h2>
     <ul>
       <li>Ranked Solo/Duo on EUW only. Data comes from the Riot Games API and refreshes every 10 minutes. LP to Master counts 100 LP per division, and every ladder in the standings uses the same scale, from the lowest tier on the board up to Master.</li>
-      <li>The challenge view only counts games played since the challenge started. LP since the start counts from the rank entered for the start, or else from the first LP reading after it.</li>
+      <li>The challenge view only counts games played since the challenge started. LP since the start counts from each player&rsquo;s rank at that moment. LP readings began after the challenge started, so where a starting rank wasn&rsquo;t written down it is worked back from the first reading and the games played before it, at about 20 LP a game, and marked &asymp;.</li>
       <li>Riot does not provide LP history or LP per game, so LP is read every 10 minutes: when one game was played between two readings, the change is that game&rsquo;s own; when several were, only their combined change is known, and the LP graph draws that stretch dashed.</li>
       <li>The season graph shows wins minus losses, one point per day played. Champion icons come from Riot&rsquo;s Data Dragon.</li>
     </ul>
@@ -430,6 +430,8 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent-ink); ou
   function viewOf(a, mode) { return (a.views && a.views[mode]) || {}; }
   function lost(s) { return s.games - s.wins; }
   function record(s) { return s ? s.wins + 'W ' + lost(s) + 'L' : 'No games yet'; }
+  /* A start rank that was worked out rather than written down is marked "≈" wherever LP since the start shows. */
+  function approx(st) { return st && st.estimated ? '≈ ' : ''; }
 
   /* One link-safe id per account, from its Riot ID, so a selection survives a refresh of the data. */
   function anchors(accounts) {
@@ -469,7 +471,7 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent-ink); ou
     }
     if (ctx.mode === 'challenge' && v.start) {
       var ps = pos(lpOf(v.start));
-      marks += '<span class="start" style="left:' + ps.toFixed(2) + '%" title="At the start: ' + esc(rankText(v.start)) + ', ' + v.start.lp + ' LP"></span>';
+      marks += '<span class="start" style="left:' + ps.toFixed(2) + '%" title="At the start' + (v.start.estimated ? ' (estimated)' : '') + ': ' + esc(rankText(v.start)) + ', ' + v.start.lp + ' LP"></span>';
       if (v.lpChange > 0) marks += '<span class="gain" style="left:' + ps.toFixed(2) + '%;width:' + Math.max(0.8, p - ps).toFixed(2) + '%"></span>';
       label += ' At the start ' + rankText(v.start) + ', ' + v.start.lp + ' LP.';
     }
@@ -494,9 +496,9 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent-ink); ou
       var six, mob, mobCls = '';
       if (chal) {
         var change = v.lpChange;
-        var from = v.start ? 'Counted from ' + rankText(v.start) + ' ' + v.start.lp + ' LP' + (v.start.exact ? '' : ', the first LP reading after the start') : '';
-        six = '<b class="' + (change != null ? signCls(change) : '') + '"' + (from ? ' title="' + esc(from) + '"' : '') + '>' + (change != null ? lpText(change) : '&ndash;') + '</b><small>' + record(s) + '</small>';
-        mob = (change != null ? lpText(change) + ' &middot; ' : '') + record(s);
+        var from = v.start ? 'Counted from ' + (v.start.estimated ? 'an estimated ' : '') + rankText(v.start) + ' ' + v.start.lp + ' LP' + (v.start.exact ? '' : ', the first LP reading after the start') : '';
+        six = '<b class="' + (change != null ? signCls(change) : '') + '"' + (from ? ' title="' + esc(from) + '"' : '') + '>' + (change != null ? approx(v.start) + lpText(change) : '&ndash;') + '</b><small>' + record(s) + '</small>';
+        mob = (change != null ? approx(v.start) + lpText(change) + ' &middot; ' : '') + record(s);
         mobCls = change != null ? signCls(change) : '';
       } else {
         var games = r ? r.wins + r.losses : 0;
@@ -508,7 +510,7 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent-ink); ou
       return '<li><button type="button" class="row" data-id="' + ids[i] + '" aria-controls="player" aria-pressed="' + (ids[i] === selected) + '">' +
         '<span class="c-pos">' + (i + 1) + '</span>' +
         (r ? '<img class="c-crest" src="img/' + key + '.png" alt="" width="40" height="35">' : '<span class="c-crest"></span>') +
-        '<span class="c-name"><b>' + esc(a.gameName) + '</b><span class="tag">#' + esc(a.tagLine) + '</span><small>' + esc(roles) + '</small></span>' +
+        '<span class="c-name"><b>' + esc(a.gameName) + '</b><span class="tag">#' + esc(a.tagLine) + '</span><small>' + esc(a.epithet || roles) + '</small></span>' +
         '<span class="c-ladder">' + ladder(a, v, ctx) + '</span>' +
         '<span class="c-rank"><b>' + esc(rankText(r)) + '</b>' + (r ? '<span>' + r.lp + ' LP</span>' : '') + '</span>' +
         '<span class="c-gap">' + toMaster(r) + '</span>' +
@@ -653,7 +655,7 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent-ink); ou
     if (!track || !track.start) return null;
     var s = track.start, base = lpOf(s);
     var pts = [{ x: s.x, gain: 0, tier: tierAt(base), mark: 'start', est: false,
-      tip: [(s.exact ? 'Start' : 'First LP reading') + ' · ' + dateTimeLabel(s.t * 1000), rankText(s) + ' ' + s.lp + ' LP'] }];
+      tip: [(s.estimated ? 'Start (estimated)' : (s.exact ? 'Start' : 'First LP reading')) + ' · ' + dateTimeLabel(s.t * 1000), approx(s) + rankText(s) + ' ' + s.lp + ' LP'] }];
     (track.steps || []).forEach(function (st) {
       var v = lpOf(st), prev = pts[pts.length - 1], first;
       var mark = st.kind === 'game' ? (st.w === 1 ? 'w' : 'l') : (st.kind === 'none' ? 'sq' : 'm');
@@ -668,7 +670,7 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent-ink); ou
       }
       pts.push({ x: Math.max(st.x, prev.x + 0.25), gain: v - base, tier: tierAt(v), mark: mark,
         est: st.n > 1 || st.kind === 'before',
-        tip: [first, lpText(st.change) + (st.n > 1 ? ' together' : '') + ' · ' + rankText(st) + ' ' + st.lp + ' LP'] });
+        tip: [first, (st.kind === 'before' ? approx(s) : '') + lpText(st.change) + (st.n > 1 ? ' together' : '') + ' · ' + rankText(st) + ' ' + st.lp + ' LP'] });
     });
     return { base: base, pts: pts };
   }
@@ -754,7 +756,7 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent-ink); ou
       (r ? '<img class="p-crest" src="img/' + key + '.png" alt="" width="80" height="70">' : '') +
       '<div class="p-id"><p class="p-pos">#' + (i + 1) + ' in the standings</p>' +
         '<h2 id="player-title">' + esc(a.gameName) + '<span class="tag">#' + esc(a.tagLine) + '</span></h2>' +
-        '<p class="p-roles">' + (roles ? 'Plays ' + esc(roles) : 'No ranked games ' + since) + '</p>' +
+        '<p class="p-roles">' + ([a.epithet ? esc(a.epithet) : '', roles ? 'Plays ' + esc(roles) : ''].filter(Boolean).join(' &middot; ') || 'No ranked games ' + since) + '</p>' +
         (a.error ? '<p class="err">Could not refresh this account: ' + esc(a.error) + '</p>' : '') + '</div>' +
       '<div class="p-rank"><p><b>' + esc(rankText(r)) + '</b>' + (r ? '<span>' + r.lp + ' LP</span>' : '') + '</p>' +
         (r ? '<p class="p-tm">' + toMaster(r) + '</p>' : '') + '</div>' +
@@ -765,8 +767,8 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent-ink); ou
     if (chal) {
       var change = v.lpChange, series = lpSeries(v.lpTrack);
       chartCard = '<div class="card"><div class="card-head"><div><h3>LP gained</h3>' +
-        '<p class="note">' + (series && !v.lpTrack.start.exact ? 'Since the first LP reading, ' + dateTimeLabel(v.lpTrack.start.t * 1000) : 'Since ' + ctx.startLabel) + ', game by game.</p></div>' +
-        '<div class="net"><b class="' + (change != null ? signCls(change) : '') + '">' + (change != null ? lpText(change) : '&ndash;') + '</b>' +
+        '<p class="note">' + (series && !v.lpTrack.start.exact ? 'Since the first LP reading, ' + dateTimeLabel(v.lpTrack.start.t * 1000) : 'Since ' + ctx.startLabel) + ', game by game.' + (v.start && v.start.estimated ? ' The start is an estimate.' : '') + '</p></div>' +
+        '<div class="net"><b class="' + (change != null ? signCls(change) : '') + '">' + (change != null ? approx(v.start) + lpText(change) : '&ndash;') + '</b>' +
         '<small>' + (s ? 'since the start &middot; ' + record(s) : 'No games since the start yet') + '</small></div></div>';
       if (series && series.pts.length > 1) {
         graph = lpChart(series);
@@ -809,14 +811,19 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent-ink); ou
       var wide = showRecent ? ' wide' : '';
       if (chal) {
         var st = v.start;
-        rowsHtml += '<span class="k">Rank at the start</span><span class="v' + wide + '">' + (st ? esc(rankText(st)) + ' &middot; ' + st.lp + ' LP' : '&ndash;') + '</span>' +
-          '<span class="k">LP since the start</span><span class="v' + wide + ' ' + (v.lpChange != null ? signCls(v.lpChange) : '') + '">' + (v.lpChange != null ? lpText(v.lpChange) : '&ndash;') + '</span>';
+        rowsHtml += '<span class="k">Rank at the start</span><span class="v' + wide + '">' + (st ? approx(st) + esc(rankText(st)) + ' &middot; ' + st.lp + ' LP' : '&ndash;') + '</span>' +
+          '<span class="k">LP since the start</span><span class="v' + wide + ' ' + (v.lpChange != null ? signCls(v.lpChange) : '') + '">' + (v.lpChange != null ? approx(st) + lpText(v.lpChange) : '&ndash;') + '</span>';
       } else {
         rowsHtml += '<span class="k">Season peak</span><span class="v' + wide + '">' + (v.peak ? esc(rankText(v.peak)) + ' &middot; ' + v.peak.lp + ' LP' : '&ndash;') + '</span>' +
           '<span class="k">Games played</span><span class="v' + wide + '">' + fmt(s.games) + '</span>';
       }
       formCard += '<div class="cmp" style="grid-template-columns:' + cols + '">' + rowsHtml + '</div>';
-      if (chal && v.start && !v.start.exact) {
+      if (chal && v.start && v.start.estimated) {
+        var pre = ((v.lpTrack && v.lpTrack.steps) || []).filter(function (x) { return x.kind === 'before'; })[0];
+        formCard += '<p class="foot">≈ The rank at the start is an estimate. LP readings only began ' +
+          (pre ? dateTimeLabel(pre.t * 1000) + ', so it is worked back from that reading and the ' + pre.n + (pre.n === 1 ? ' game' : ' games') + ' played before it'
+            : 'after the start, so it is worked back from the first reading') + ', at about 20 LP a game.</p>';
+      } else if (chal && v.start && !v.start.exact) {
         formCard += '<p class="foot">The rank at the start has not been entered yet, so LP counts from the first LP reading after it, ' + dateTimeLabel(v.start.t * 1000) + '.</p>';
       }
     } else {

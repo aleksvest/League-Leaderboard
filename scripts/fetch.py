@@ -488,12 +488,14 @@ def build_account_output(account, riot_id, solo, error, history, matches_state, 
 
     # Challenge: only games from the moment the challenge started. LP counts from the rank entered for that
     # moment (startRank), or else from the first LP reading after it: Riot has no LP history, so nothing earlier is known.
+    # A startRank marked "estimated" was worked out backwards from the first LP reading and the games played before
+    # it; it is used like an entered rank, and the page marks it as an estimate.
     challenge_games = [g for g in played if g["t"] >= challenge_ts]
     ladder = ladder_since(challenge_ts)
     start_rank = account.get("startRank")
     if start_rank:
         start = {"t": challenge_ts, "tier": start_rank["tier"], "division": start_rank.get("rank", "I"),
-                 "lp": start_rank["lp"], "exact": True}
+                 "lp": start_rank["lp"], "exact": True, "estimated": bool(start_rank.get("estimated"))}
         ladder.insert(0, {k: start[k] for k in ("t", "tier", "division", "lp")})
     elif ladder:
         start = dict(ladder[0], exact=False)
@@ -556,7 +558,8 @@ def lp_track(start, readings, events, challenge_games, champion):
                           games=[dict(champion(g["champ"]), win=g["win"]) for g in e["games"]]))
     return {
         "start": {"x": 0 if start["exact"] else earlier, "t": start["t"], "tier": start["tier"],
-                  "division": start["division"], "lp": start["lp"], "exact": start["exact"]},
+                  "division": start["division"], "lp": start["lp"], "exact": start["exact"],
+                  "estimated": start.get("estimated", False)},
         "steps": steps,
     }
 
