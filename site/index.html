@@ -91,21 +91,20 @@ h1 {
 .lead { margin: 0; max-width: 62ch; font-size: 1.0625rem; }
 .lead small { display: block; margin-top: 6px; font-size: .8125rem; color: var(--muted); }
 
-/* Climb since the start: LP gained, best first */
+/* Climb since the start: one table, best LP gained first, with the games played and the win rate since then */
 .race-wrap { margin-top: 28px; padding: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; display: flex; flex-direction: column; gap: 10px; }
-.race { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 32px; }
-.rrow { display: grid; grid-template-columns: 2ch minmax(0, 1fr) auto; align-items: baseline; column-gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
-.rpos { font: 400 1.125rem/1 var(--font-display); color: var(--muted); text-align: center; }
-.rrow:first-child .rpos { color: var(--gold); }
-.rname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 1.125rem/1.3 var(--font-display); }
-.rlp { font: 500 .9375rem var(--font-data); font-variant-numeric: tabular-nums; text-align: right; color: var(--muted); white-space: nowrap; }
-.rlp.up { color: var(--win); }
-.rlp.down { color: var(--loss); }
-@media (min-width: 560px) { .race { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (min-width: 900px) {
-  .race { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .race-wrap { padding: 20px 24px; }
-}
+.race { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.race th, .race td { padding: 9px 0 9px 12px; border-top: 1px solid var(--line); text-align: right; white-space: nowrap; font-weight: 400; }
+.race thead th { padding-top: 0; padding-bottom: 6px; border-top: 0; font: 400 .75rem/1.3 var(--font-body); color: var(--muted); }
+.race .rpos { width: 2ch; padding-left: 0; text-align: center; font: 400 1.125rem/1 var(--font-display); color: var(--muted); }
+.race tbody tr:first-child .rpos { color: var(--gold); }
+.race .rname { text-align: left; font: 400 1.125rem/1.3 var(--font-display); }
+.race .rnum { font: 500 .9375rem var(--font-data); }
+.race .rnum.up { color: var(--win); }
+.race .rnum.down { color: var(--loss); }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (min-width: 560px) { .race col.cnum { width: 7rem; } }
+@media (min-width: 900px) { .race-wrap { padding: 20px 24px; } }
 
 .legend {
   display: flex; flex-wrap: wrap; gap: 8px 22px;
@@ -151,10 +150,6 @@ h1 {
 .lp { font: 500 1rem var(--font-data); font-variant-numeric: tabular-nums; }
 .gap { margin-left: auto; font: 500 .8125rem var(--font-data); font-variant-numeric: tabular-nums; color: var(--gold); }
 .meta { margin: -6px 0 0; font-size: .8125rem; color: var(--muted); }
-.meta b { font: 500 .8125rem var(--font-data); font-variant-numeric: tabular-nums; color: var(--ink); }
-.chg { padding: 1px 7px; border-radius: 4px; background: var(--even-bg); color: var(--muted); font: 500 .875rem var(--font-data); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.chg.up { background: var(--win-bg); color: var(--win); }
-.chg.down { background: var(--loss-bg); color: var(--loss); }
 
 /* The ascent track */
 .ascent {
@@ -197,6 +192,7 @@ h1 {
   display: grid; grid-template-columns: repeat(var(--n), 1fr);
   font: 500 .625rem/1 var(--font-data); letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
 }
+.ticks .cur { color: var(--ink); }
 .summit-label {
   grid-column: 2; grid-row: 2; justify-self: center;
   font: 500 .625rem/1 var(--font-data); letter-spacing: .08em; text-transform: uppercase; color: var(--t-master);
@@ -225,27 +221,32 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
 .stats dt { font-size: .75rem; color: var(--muted); }
 .stats dd { margin: 2px 0 0; }
 .val { display: block; font: 500 1.25rem/1.2 var(--font-data); font-variant-numeric: tabular-nums; }
+.val.up { color: var(--win); }
+.val.down { color: var(--loss); }
+/* Since the start, under the climb: the same look as the recent form numbers, two side by side */
+.stats.two { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+.sub { display: block; margin-top: 2px; font: 400 .75rem/1.4 var(--font-data); font-variant-numeric: tabular-nums; color: var(--muted); }
 
 /* Champion icons */
 .champ { width: 36px; height: 36px; border-radius: 4px; border: 1px solid var(--line); background: var(--even-bg); object-fit: cover; flex: none; display: block; }
 .champ.broken { visibility: hidden; }
 
-/* Last three games */
-.games { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.game { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); }
-.game:first-child { border-top: 0; padding-top: 0; }
-.gmain { min-width: 0; flex: 1; }
-.gtop { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: .875rem; }
-.res { font: 500 .75rem var(--font-data); text-transform: uppercase; letter-spacing: .08em; }
+/* Last three games: one row each, the result as the row's coloured edge. The LP column has a fixed width so the
+   K/D/A column lines up from row to row. */
+.games { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.game { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; column-gap: 12px; padding-left: 10px; border-left: 3px solid var(--line); }
+.game.win { border-left-color: var(--win); }
+.game.loss { border-left-color: var(--loss); }
+.gname { min-width: 0; font-size: .875rem; overflow-wrap: anywhere; }
+.gname small { display: block; margin-top: 2px; font-size: .75rem; color: var(--muted); }
+.res { font-weight: 500; }
 .res.win { color: var(--win); }
 .res.loss { color: var(--loss); }
-.glp { font: 500 .75rem var(--font-data); font-variant-numeric: tabular-nums; color: var(--muted); }
-.glp.up { color: var(--win); }
-.glp.down { color: var(--loss); }
-.ago { margin-left: auto; font-size: .75rem; color: var(--muted); }
-.gline { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 4px; font: 400 .75rem/1.5 var(--font-data); font-variant-numeric: tabular-nums; }
-.gline i { font-style: normal; color: var(--muted); margin-right: 4px; letter-spacing: .04em; }
-.gline em { font-style: normal; color: var(--muted); }
+.gnum { text-align: right; font: 500 .875rem var(--font-data); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gnum small { display: block; margin-top: 2px; font: 400 .75rem var(--font-data); color: var(--muted); }
+.gnum:last-child { min-width: 6.5ch; }
+.gnum.up { color: var(--win); }
+.gnum.down { color: var(--loss); }
 
 /* Most played */
 .picks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
@@ -270,7 +271,7 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
     <p class="lead" id="lead">Loading ranks&hellip;</p>
   </header>
 
-  <section class="race-wrap" id="race" aria-label="LP gained since the start" hidden></section>
+  <section class="race-wrap" id="race" aria-label="Climb since the start: LP gained, games and win rate" hidden></section>
 
   <div class="legend" aria-hidden="true">
     <span><i class="lg-now"></i>Current rank</span>
@@ -349,11 +350,12 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
     }
     return 'linear-gradient(to right,' + stops.join(',') + ')';
   }
-  function ticks(floor) {
+  /* Tier names under the track; the tier the player is in now is written in the text colour. */
+  function ticks(floor, current) {
     var n = (MASTER - floor) / 400, out = '';
     for (var i = 0; i < n; i++) {
       var t = TIERS[floor / 400 + i];
-      out += '<span><span class="full">' + NAMES[t] + '</span><span class="abbr">' + SHORT3[t] + '</span></span>';
+      out += '<span' + (t === current ? ' class="cur"' : '') + '><span class="full">' + NAMES[t] + '</span><span class="abbr">' + SHORT3[t] + '</span></span>';
     }
     return out;
   }
@@ -373,7 +375,7 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
       (a.peak ? '<span class="peak" title="Peak: ' + esc(rankText(a.peak)) + ' ' + a.peak.lp + ' LP"></span>' : '') +
       '<span class="now"></span></div>' +
       '<img class="summit" src="img/master.png" alt="" width="40" height="30">' +
-      '<div class="ticks">' + ticks(ctx.floor) + '</div><span class="summit-label">Master</span></div>';
+      '<div class="ticks">' + ticks(ctx.floor, r.tier) + '</div><span class="summit-label">Master</span></div>';
   }
 
   /* ---------- champion icons ---------- */
@@ -414,17 +416,19 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
       '</dl>';
   }
 
+  /* One row per game: champion with the result and length, K/D/A, and the LP change with when it was played. The
+     result is also the row's coloured edge; role, CS, damage, kill participation and vision are in the row's tooltip. */
   function gamesBlock(a, ctx) {
     var rows = (a.last3 || []).map(function (g) {
       var kda = g.de === 0 ? 'Perfect' : ((g.k + g.a) / g.de).toFixed(2);
       var csm = g.dur ? (g.cs / (g.dur / 60)).toFixed(1) : '0.0';
-      return '<li class="game">' + champ(ctx, g, false) +
-        '<div class="gmain"><div class="gtop"><b class="res ' + (g.win ? 'win' : 'loss') + '">' + (g.win ? 'Victory' : 'Defeat') + '</b>' +
-        (g.lp != null ? '<span class="glp ' + cls(g.lp) + '">' + lpText(g.lp) + '</span>' : '') +
-        '<span>' + esc(g.name) + (g.role ? ' · ' + esc(g.role) : '') + '</span><span class="ago">' + mmss(g.dur) + ' · ' + ago(g.t, ctx.now) + '</span></div>' +
-        '<div class="gline"><span><i>KDA</i>' + g.k + '/' + g.de + '/' + g.a + ' <em>' + kda + '</em></span>' +
-        '<span><i>CS</i>' + g.cs + ' <em>' + csm + '/m</em></span><span><i>DMG</i>' + kfmt(g.dmg) + '</span>' +
-        '<span><i>KP</i>' + g.kp + '%</span><span><i>VIS</i>' + g.vis + '</span></div></div></li>';
+      var more = (g.role ? g.role + ' · ' : '') + g.cs + ' CS (' + csm + ' a minute) · ' + kfmt(g.dmg) + ' damage · ' +
+        g.kp + '% kill participation · ' + g.vis + ' vision score';
+      return '<li class="game ' + (g.win ? 'win' : 'loss') + '" title="' + esc(more) + '">' + champ(ctx, g, false) +
+        '<div class="gname">' + esc(g.name) + '<small><b class="res ' + (g.win ? 'win' : 'loss') + '">' + (g.win ? 'Victory' : 'Defeat') + '</b> · ' + mmss(g.dur) + '</small></div>' +
+        '<div class="gnum">' + g.k + '/' + g.de + '/' + g.a + '<small>' + kda + ' KDA</small></div>' +
+        '<div class="gnum ' + (g.lp != null ? cls(g.lp) : '') + '"' + (g.lp == null ? ' title="LP change not known"' : '') + '>' +
+          (g.lp != null ? lpText(g.lp) : '–') + '<small>' + ago(g.t, ctx.now) + '</small></div></li>';
     }).join('');
     return rows ? '<div class="divided"><div class="sec"><h3>Last 3 ranked games</h3></div></div><ul class="games">' + rows + '</ul>' : '';
   }
@@ -438,7 +442,7 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
     return rows ? '<div class="divided"><div class="sec"><h3>Most played</h3></div></div><ul class="picks">' + rows + '</ul>' : '';
   }
 
-  /* Left: who, rank, LP gained since the start, the climb to Master and the most played champions.
+  /* Left: who, rank, the climb to Master, LP gained and the record since the start, and the most played champions.
      Right: recent form and the last three games. */
   function card(a, i, ctx) {
     var r = a.rank, c = a.overall;
@@ -446,11 +450,15 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
     var tierCss = r ? tierKey(r.tier) : 'silver';
     var crest = r ? '<img class="crest" src="img/' + tierKey(r.tier) + '.png" alt="" width="64" height="56">' : '<span class="crest"></span>';
     var gap = r ? (v < MASTER ? fmt(MASTER - v) + ' LP to Master' : 'Master reached') : '';
-    var chg = r && a.lpChange != null ? '<span class="chg ' + cls(a.lpChange) + '" title="LP gained since ' + esc(ctx.since) + '">' + lpText(a.lpChange) + '</span>' : '';
-    var meta = !r ? '<p class="meta">No ranked Solo/Duo rank yet.</p>' :
-      '<p class="meta">' + (a.start ? 'From <b>' + esc(rankText(a.start)) + ' ' + a.start.lp + ' LP</b> &middot; ' : '') +
-        '<b>' + (c ? c.wins + 'W ' + (c.games - c.wins) + 'L' : '0W 0L') + '</b>' + (c ? ' &middot; ' + Math.round(c.wr) + '% win rate' : '') +
-        (r.hotStreak ? ' &middot; on a win streak' : '') + '</p>';
+    // Since the start, as two numbers under the climb: LP gained (with the rank it counts from) and the record.
+    var since = !r ? '<p class="meta">No ranked Solo/Duo rank yet.</p>' :
+      '<dl class="stats two">' +
+        '<div><dt>LP since ' + esc(ctx.since) + '</dt><dd><span class="val ' + (a.lpChange != null ? cls(a.lpChange) : '') + '">' +
+          (a.lpChange != null ? lpText(a.lpChange) : '–') + '</span>' +
+          (a.start ? '<span class="sub">from ' + (esc(rankText(a.start)) + ' ' + a.start.lp + ' LP').replace(/ /g, '&nbsp;') + '</span>' : '') + '</dd></div>' +
+        '<div><dt>Record</dt><dd><span class="val">' + (c ? c.wins + 'W ' + (c.games - c.wins) + 'L' : '0W 0L') + '</span>' +
+          (c ? '<span class="sub">' + Math.round(c.wr) + '% win rate' + (r.hotStreak ? ' · on a win streak' : '') + '</span>' : '') + '</dd></div>' +
+      '</dl>';
     var roles = (a.roles || []).join(' / ');
     var ugg = 'https://u.gg/lol/profile/euw1/' + encodeURIComponent(a.gameName.toLowerCase()) + '-' +
       encodeURIComponent(a.tagLine.toLowerCase()) + '/overview';
@@ -461,26 +469,33 @@ h3 { margin: 0; font: 500 .75rem/1.3 var(--font-data); letter-spacing: .12em; te
           '<p class="epithet">' + esc(a.epithet) + (roles ? ' &middot; ' + esc(roles) : '') + '</p></div></div>' +
         (a.error ? '<p class="err">Could not refresh this account: ' + esc(a.error) + '</p>' : '') +
         '<div class="rankline"><span class="tier">' + esc(rankText(r)) + '</span>' + (r ? '<span class="lp">' + r.lp + ' LP</span>' : '') +
-          chg + (gap ? '<span class="gap">' + gap + '</span>' : '') + '</div>' +
-        meta + track(a, ctx) + playedBlock(a, ctx) +
+          (gap ? '<span class="gap">' + gap + '</span>' : '') + '</div>' +
+        track(a, ctx) + since + playedBlock(a, ctx) +
       '</div>' +
       '<div class="form">' + formBlock(a, ctx) + gamesBlock(a, ctx) +
         '<p class="foot"><a href="' + ugg + '" target="_blank" rel="noopener">Open on U.GG</a></p></div>' +
       '</li>';
   }
 
-  /* Everyone ordered by LP gained since the start. */
+  /* Everyone ordered by LP gained since the start, with the games played and the win rate since then beside it. */
   function raceBlock(accounts, ctx) {
     function gained(a) { return a.lpChange == null ? -Infinity : a.lpChange; }
     function current(a) { return a.rank ? absLp(a.rank.tier, a.rank.division, a.rank.lp) : -1; }
     var rows = accounts.slice().sort(function (x, y) {
       return gained(y) !== gained(x) ? gained(y) - gained(x) : current(y) - current(x);
     });
-    var items = rows.map(function (a, i) {
-      return '<li class="rrow"><span class="rpos">' + (i + 1) + '</span><span class="rname">' + esc(a.gameName) + '</span>' +
-        '<span class="rlp ' + (a.lpChange != null ? cls(a.lpChange) : '') + '">' + (a.lpChange != null ? lpText(a.lpChange) : '–') + '</span></li>';
+    var body = rows.map(function (a, i) {
+      var c = a.overall, lp = a.lpChange;
+      return '<tr><td class="rpos">' + (i + 1) + '</td><th scope="row" class="rname">' + esc(a.gameName) + '</th>' +
+        '<td class="rnum ' + (lp != null ? cls(lp) : '') + '">' + (lp == null ? '–' : (lp === 0 ? '±0' : sgn(lp) + fmt(Math.abs(lp)))) + '</td>' +
+        '<td class="rnum">' + (c ? fmt(c.games) : '0') + '</td>' +
+        '<td class="rnum">' + (c && c.games ? Math.round(c.wr) + '%' : '–') + '</td></tr>';
     }).join('');
-    return '<div class="sec"><h3>Climb since ' + esc(ctx.since) + '</h3><small>LP gained</small></div><ol class="race">' + items + '</ol>';
+    return '<div class="sec"><h3>Climb since ' + esc(ctx.since) + '</h3></div>' +
+      '<table class="race"><colgroup><col><col><col class="cnum"><col class="cnum"><col class="cnum"></colgroup>' +
+      '<thead><tr><th scope="col" class="rpos"><span class="vh">Place</span></th><th scope="col" class="rname"><span class="vh">Player</span></th>' +
+      '<th scope="col">LP gained</th><th scope="col">Games</th><th scope="col">Win rate</th></tr></thead>' +
+      '<tbody>' + body + '</tbody></table>';
   }
 
   /* ---------- page ---------- */
