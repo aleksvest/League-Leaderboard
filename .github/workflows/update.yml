@@ -57,3 +57,22 @@ jobs:
 
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # Starts the next run about 10 minutes after this one, so the site keeps updating even when GitHub's scheduler
+  # doesn't fire. Only one run goes at a time (see concurrency above), and a waiting run replaces any older waiting
+  # one, so there is only ever one chain. To stop it, cancel the run that is in progress or disable the workflow in
+  # the Actions tab.
+  next:
+    needs: update
+    if: ${{ !cancelled() }}   # keep going after a failed update, stop when a run is cancelled
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: write   # to start the next run
+    steps:
+      - name: Wait, then start the next run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sleep 540
+          gh workflow run update.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME"
